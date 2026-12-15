@@ -15,6 +15,10 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/rodrigodosanjosoliveira/pipeline-ai-claude/internal/config"
+	"github.com/rodrigodosanjosoliveira/pipeline-ai-claude/internal/delivery"
 )
 
 func readRepoDoc(t *testing.T, rel string) string {
@@ -134,7 +138,7 @@ func TestChangelog(t *testing.T) {
 			t.Errorf("versões fora de ordem decrescente: %s antes de %s", versions[i-1], versions[i])
 		}
 	}
-	for _, v := range []string{"v0.1.0", "v0.2.0", "v0.3.0", "v1.0.0-rc.1", "v1.0.0-rc.2", "v1.0.0-rc.3", "v1.0.0-rc.4", "v1.0.0-rc.5", "v1.0.0", "v1.1.0-rc.1", "v1.1.0-rc.2", "v1.1.0", "v1.2.0", "v1.2.1", "v1.3.0"} {
+	for _, v := range []string{"v0.1.0", "v0.2.0", "v0.3.0", "v1.0.0-rc.1", "v1.0.0-rc.2", "v1.0.0-rc.3", "v1.0.0-rc.4", "v1.0.0-rc.5", "v1.0.0", "v1.1.0-rc.1", "v1.1.0-rc.2", "v1.1.0", "v1.2.0", "v1.2.1", "v1.3.0", "v1.4.0"} {
 		if !slices.Contains(versions, v) {
 			t.Errorf("versão publicada %s sem seção no CHANGELOG.md", v)
 		}
@@ -308,9 +312,70 @@ func TestDocLinks(t *testing.T) {
 		}
 	}
 	readme := readRepoDoc(t, "README.md")
-	for _, want := range []string{"](CHANGELOG.md)", "](docs/CONTRATO.md)", "Última versão publicada: `v1.3.0`", "v1.3 estável", "](https://github.com/rodrigodosanjosoliveira/biblioteca-bairro)"} {
+	for _, want := range []string{"](CHANGELOG.md)", "](docs/CONTRATO.md)", "Última versão publicada: `v1.4.0`", "v1.4 estável", "](https://github.com/rodrigodosanjosoliveira/biblioteca-bairro)"} {
 		if !strings.Contains(readme, want) {
 			t.Errorf("README.md não traz %q", want)
 		}
+	}
+}
+
+// TestAdocaoMonorepo confere a seção de monorepo do guia: o exemplo de config
+// carrega com as regras do config.Parse (TD-51) e o exemplo de índice aceita a
+// primeira delivery.
+func TestAdocaoMonorepo(t *testing.T) {
+	_, sec, ok := strings.Cut(readRepoDoc(t, "docs/ADOCAO.md"), "\n## 9. Monorepo com config manual\n")
+	if !ok {
+		t.Fatal("docs/ADOCAO.md sem a seção de monorepo")
+	}
+	sec, _, _ = strings.Cut(sec, "\n## ")
+	block := func(lang, contains string) string {
+		t.Helper()
+		for _, part := range strings.Split(sec, "\n```"+lang+"\n")[1:] {
+			body, _, closed := strings.Cut(part, "\n```")
+			if closed && strings.Contains(body, contains) {
+				return body + "\n"
+			}
+		}
+		t.Fatalf("seção de monorepo sem bloco %s com %q", lang, contains)
+		return ""
+	}
+	body := block("json", `"project_type"`)
+	cfg, err := config.Parse([]byte(body))
+	if err != nil {
+		t.Fatalf("exemplo de config: %v", err)
+	}
+	if cfg.ProjectType != "monorepo" {
+		t.Errorf("project_type do exemplo = %q, quer monorepo", cfg.ProjectType)
+	}
+	var names []string
+	for _, s := range cfg.Sensors {
+		names = append(names, s.Name)
+	}
+	// O doctor sempre pede estes dois; o exemplo não pode gerar o aviso.
+	for _, want := range []string{"vuln", "mod_verify"} {
+		if !slices.Contains(names, want) {
+			t.Errorf("exemplo de config sem o sensor %q", want)
+		}
+	}
+
+	root := t.TempDir()
+	for rel, content := range map[string]string{config.FileName: body, cfg.IndexFile: block("markdown", "| ID |")} {
+		file := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if cfg, err = config.Load(root); err != nil {
+		t.Fatal(err)
+	}
+	res, err := delivery.New(cfg, delivery.NewOptions{Title: "Primeira entrega"}, time.Now())
+	if err != nil {
+		t.Fatalf("delivery new com os exemplos: %v", err)
+	}
+	if res.ID != "DEL-001" {
+		t.Errorf("ID = %q, quer DEL-001", res.ID)
 	}
 }

@@ -13,7 +13,23 @@ go install github.com/rodrigodosanjosoliveira/pipeline-ai-claude/cmd/pipeline-cl
 
 ## [Não lançado]
 
+## [v1.4.0] - 2026-12-15
+
+Uso em monorepo com config manual (TD-50, TD-51): repositório com várias stacks,
+ou sem `go.mod` na raiz, usa hook, `validate`, sensores e deliveries com o
+`.pipeline-claude.json` escrito à mão, conforme a seção 9 do
+[`docs/ADOCAO.md`](docs/ADOCAO.md). O `init` e o `adopt` continuam só para `api`
+Go + PostgreSQL. Só acréscimo ao contrato da v1 (TD-37).
+
+Projeto existente, para atualizar: fixe `PIPELINE_CLAUDE_VERSION := v1.4.0` no
+`Makefile` e rode `make tools`. Nada muda na config nem nos arquivos
+gerenciados. O `delivery new` e o `index sync` passam a reprovar índice com linha
+em branco no meio da tabela de registro, e o `index sync` também linha com número
+de células diferente do cabeçalho: corrija o índice se a mensagem aparecer.
+
 ### Adicionado
+
+- `docs/ADOCAO.md`: seção de monorepo com config manual.
 
 - `delivery new`: sem coluna Título/Title no índice, a coluna
   Descrição/Description recebe o título (TD-50).
@@ -516,7 +532,8 @@ Primeira versão instalável (Fases 0 a 3).
 - Revisores gerados só leitura: diff e sensores chegam pelo MCP (TD-29).
 - `enabled_modules` recusa módulo repetido (TD-28).
 
-[Não lançado]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.3.0...HEAD
+[Não lançado]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.4.0...HEAD
+[v1.4.0]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.3.0...v1.4.0
 [v1.3.0]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.2.1...v1.3.0
 [v1.2.1]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.2.0...v1.2.1
 [v1.2.0]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.1.0...v1.2.0
