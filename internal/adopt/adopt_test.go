@@ -650,6 +650,22 @@ func TestAdoptExistingConfig(t *testing.T) {
 			t.Error("config alterada")
 		}
 	})
+	// Os templates são de api Go + PostgreSQL: config válida de outro tipo não
+	// recebe a camada (TD-51).
+	for _, tc := range []struct{ name, old, repl, want string }{
+		{"monorepo", `"api"`, `"monorepo"`, "project_type"},
+		{"banco de documentos", `"postgres"`, `"document"`, "database"},
+		{"sem banco", `"postgres"`, `"none"`, "database"},
+	} {
+		t.Run(tc.name+" é recusado", func(t *testing.T) {
+			body := strings.Replace(cfgBody, tc.old, tc.repl, 1)
+			root := newProject(t, with(map[string]string{config.FileName: body}), "")
+			_, err := Plan(opts(root))
+			if err == nil || !strings.Contains(err.Error(), tc.want) || !strings.Contains(err.Error(), "TD-51") {
+				t.Errorf("Plan: %v, quer recusa citando %s e TD-51", err, tc.want)
+			}
+		})
+	}
 	t.Run("provedor diferente do argumento", func(t *testing.T) {
 		root := newProject(t, with(map[string]string{config.FileName: cfgBody}), "")
 		o := opts(root)

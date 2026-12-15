@@ -9,7 +9,8 @@ depois.
 
 ## 1. Antes de começar
 
-- Projeto Go (`go.mod` na raiz), `api` + PostgreSQL (TD-07).
+- Projeto Go (`go.mod` na raiz), `api` + PostgreSQL (TD-07). Config existente
+  com outro `project_type` ou `database` é recusada (TD-51).
 - Working tree limpo (`git status --porcelain` vazio): a adoção vira um commit
   revisável, separado de qualquer trabalho em andamento. Faça numa branch
   própria.

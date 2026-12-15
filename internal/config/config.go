@@ -5,7 +5,8 @@
 // FlagsTriggeredBy (TD-13); report_schema (TD-12); sensors; validação de caminhos
 // e nomes; erro de acesso no Find não vira "não encontrado" (TD-08); módulo
 // repetido em enabled_modules recusado (TD-28); report_schema.flag_front (TD-30);
-// report_writers (TD-35); sensors[].timeout e sensors[].on_demand (TD-47).
+// report_writers (TD-35); sensors[].timeout e sensors[].on_demand (TD-47);
+// project_type monorepo e database document|none (TD-51).
 
 // Package config carrega a configuração do toolkit a partir do arquivo
 // .pipeline-claude.json na raiz do projeto.
@@ -62,10 +63,14 @@ type Config struct {
 	// Version é a versão do formato. Obrigatória; só 1 é aceita (TD-14).
 	Version int `json:"version"`
 
-	// ProjectType é o tipo de projeto. Na v1, só "api" (TD-07).
+	// ProjectType é o tipo de projeto: "api" (TD-07) ou "monorepo" (TD-51).
+	// Informativo para hook, validate, sensors e delivery; o adopt só aceita
+	// "api".
 	ProjectType string `json:"project_type"`
 
-	// Database é o banco de dados do projeto. Na v1, só "postgres" (TD-07).
+	// Database é o banco de dados do projeto: "postgres" (TD-07), "document"
+	// ou "none" (TD-51). Informativo como ProjectType; o adopt só aceita
+	// "postgres".
 	Database string `json:"database"`
 
 	// GitProvider é o provedor do repositório: "github" ou "gitlab" (TD-07).
@@ -359,10 +364,10 @@ func (c *Config) normalize() error {
 		}
 		return fmt.Errorf("version %d não suportada por este binário (esperado 1)", c.Version)
 	}
-	if err := oneOf("project_type", c.ProjectType, "api"); err != nil {
+	if err := oneOf("project_type", c.ProjectType, "api", "monorepo"); err != nil {
 		return err
 	}
-	if err := oneOf("database", c.Database, "postgres"); err != nil {
+	if err := oneOf("database", c.Database, "postgres", "document", "none"); err != nil {
 		return err
 	}
 	if err := oneOf("git_provider", c.GitProvider, "github", "gitlab"); err != nil {

@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -30,7 +31,7 @@ func writeConfig(t *testing.T, dir, body string) string {
 	return path
 }
 
-// validBody era "desktop" no original; a v1 só aceita api + postgres (TD-07).
+// validBody era "desktop" no original; a v1 não aceita esse tipo (TD-07, TD-51).
 const validBody = `{
   "version": 1,
   "project_type": "api",
@@ -186,7 +187,7 @@ func TestLoadValidacao(t *testing.T) {
 		// Casos do original.
 		{name: "config válida", body: validBody},
 		{
-			// Original: "config válida cli". A v1 só aceita api (TD-07).
+			// Original: "config válida cli". A v1 não aceita cli (TD-07, TD-51).
 			name:    "project_type cli fora da v1",
 			body:    bodyWith(t, map[string]any{"project_type": "cli"}),
 			wantErr: "project_type",
@@ -277,6 +278,29 @@ func TestLoadValidacao(t *testing.T) {
 			name:    "database não suportado",
 			body:    bodyWith(t, map[string]any{"database": "mysql"}),
 			wantErr: "database",
+		},
+		{
+			name: "project_type monorepo (TD-51)",
+			body: bodyWith(t, map[string]any{"project_type": "monorepo"}),
+		},
+		{
+			name: "database document (TD-51)",
+			body: bodyWith(t, map[string]any{"database": "document"}),
+		},
+		{
+			name: "monorepo sem banco (TD-51)",
+			body: bodyWith(t, map[string]any{"project_type": "monorepo", "database": "none"}),
+		},
+		{
+			// Valor exato, como os demais: sem caixa alternativa.
+			name:    "project_type com outra caixa",
+			body:    bodyWith(t, map[string]any{"project_type": "Monorepo"}),
+			wantErr: `use "api" ou "monorepo"`,
+		},
+		{
+			name:    "database vazio não vale como none",
+			body:    bodyWith(t, map[string]any{"project_type": "monorepo", "database": ""}),
+			wantErr: "database é obrigatório",
 		},
 		{
 			name: "git_provider gitlab",
@@ -1290,6 +1314,7 @@ func FuzzDecode(f *testing.F) {
 		`"protected_paths":["internal/","docs-ai/"],"no_agent_paths":["docs-ai/restrito/"],` +
 		`"auto_flags":{"require_security":["internal/auth/"]},"delivery_id_pattern":"^F-[0-9]+$",` +
 		`"sensors":[{"name":"lint","cmd":["make","lint"]}],"report_schema":{"section_level":2}}`))
+	f.Add([]byte(`{"version":1,"project_type":"monorepo","database":"none","git_provider":"github","protected_paths":["api/"]}`))
 	f.Add([]byte(`{"version":1,`))
 	f.Add([]byte(`null`))
 	f.Add([]byte(`{"protected_paths":["../x"]}`))
@@ -1310,7 +1335,8 @@ func FuzzDecode(f *testing.F) {
 		if !reflect.DeepEqual(c1, c2) {
 			t.Fatal("decode não determinístico")
 		}
-		if c1.Version != 1 || c1.ProjectType != "api" || c1.Database != "postgres" {
+		if c1.Version != 1 || !slices.Contains([]string{"api", "monorepo"}, c1.ProjectType) ||
+			!slices.Contains([]string{"postgres", "document", "none"}, c1.Database) {
 			t.Fatalf("config aceita fora da v1: %+v", c1)
 		}
 		if len(c1.ProtectedPaths) == 0 || c1.ReportSchema == nil {

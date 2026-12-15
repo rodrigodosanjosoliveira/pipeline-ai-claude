@@ -575,6 +575,20 @@ meio). Sem coluna Título/Title, a coluna Descrição/Description recebe o títu
 título de Descrição. O formato do índice não está no contrato (TD-37); os dois
 casos novos de erro eram leituras erradas, então entram como correção.
 
+### TD-51 — `project_type: monorepo` e `database: document` ou `none`
+A config passa a aceitar `project_type` `monorepo`, além de `api`, e `database`
+`document` (banco de documentos) e `none` (sem banco), além de `postgres`. Os
+dois campos continuam obrigatórios e são informativos: hook, `validate`,
+`sensors`, `delivery new` e `index sync` não mudam com eles, e qualquer
+combinação vale. O `init` continua gerando só `api` + PostgreSQL (TD-07), e o
+`adopt` recusa config de outro tipo ou banco, como já recusava por config
+inválida: os templates dele são de API Go. Em monorepo, a config é escrita à
+mão. O `doctor` continua avisando (sem erro) quando não há `go.mod` na raiz.
+Config com os valores novos não carrega em binário anterior (falha fechada).
+**Motivo:** o piloto num monorepo com várias stacks só passava declarando `api`
+e `postgres`, o que era falso. `adopt` e templates para monorepo ficam para
+quando um segundo monorepo mostrar o que é comum.
+
 ## Pontos em aberto
 
 1. Distribuição da camada Claude também como plugin do Claude Code.
