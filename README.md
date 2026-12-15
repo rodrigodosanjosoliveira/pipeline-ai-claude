@@ -12,7 +12,7 @@ relatório de delivery validado e proteção de caminhos sensíveis.
 Os dois são projetos independentes; código do pipeline-ai é portado com
 atribuição (ver [`NOTICE`](NOTICE)).
 
-> **Estado:** v1.3 estável. A CLI expõe `init`, `adopt`, `sync`, `hook`, `fmt-hook`, `validate`, `sensors`, `delivery new`, `index sync`, `doctor`, `mcp`, `version` e `help`. Última versão publicada: `v1.3.0`; mudanças no [`CHANGELOG.md`](CHANGELOG.md). O que fica estável a partir da v1.0 está em [`docs/CONTRATO.md`](docs/CONTRATO.md).
+> **Estado:** v1.4 estável. A CLI expõe `init`, `adopt`, `sync`, `hook`, `fmt-hook`, `validate`, `sensors`, `delivery new`, `index sync`, `doctor`, `mcp`, `version` e `help`. Última versão publicada: `v1.4.0`; mudanças no [`CHANGELOG.md`](CHANGELOG.md). O que fica estável a partir da v1.0 está em [`docs/CONTRATO.md`](docs/CONTRATO.md).
 
 ## Comandos
 
@@ -58,7 +58,8 @@ bin/pipeline-claude adopt
 
 Passo a passo, configuração e paridade do validador em
 [`docs/ADOCAO.md`](docs/ADOCAO.md); validação da delivery no CI (GitLab e GitHub)
-em [`docs/CI.md`](docs/CI.md). Projeto criado pelo `init` já nasce com esse CI.
+em [`docs/CI.md`](docs/CI.md). Monorepo com várias stacks usa a config manual da
+seção 9 do mesmo guia. Projeto criado pelo `init` já nasce com esse CI.
 
 ### Versões
 

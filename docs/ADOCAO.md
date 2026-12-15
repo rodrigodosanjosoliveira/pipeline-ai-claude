@@ -11,6 +11,7 @@ depois.
 
 - Projeto Go (`go.mod` na raiz), `api` + PostgreSQL (TD-07). Config existente
   com outro `project_type` ou `database` é recusada (TD-51).
+  Monorepo com várias stacks não usa o `adopt`: siga a seção 9.
 - Working tree limpo (`git status --porcelain` vazio): a adoção vira um commit
   revisável, separado de qualquer trabalho em andamento. Faça numa branch
   própria.
@@ -129,3 +130,160 @@ GitHub em [`CI.md`](CI.md).
 Revise o diff (só arquivos novos, mais as instruções que você aplicou) e faça o
 commit da adoção. Daqui em diante, `bin/pipeline-claude sync` atualiza os
 arquivos gerenciados quando a versão do toolkit mudar.
+
+## 9. Monorepo com config manual
+
+Repositório com várias stacks, ou sem `go.mod` na raiz, não passa pelo `init`
+nem pelo `adopt`: os templates deles são de API Go + PostgreSQL (TD-51). Hook,
+`validate`, `sensors`, `delivery new` e `index sync` não dependem da stack e
+funcionam com a config escrita à mão, a partir da `v1.4.0`. O Go só é preciso
+para instalar o binário.
+
+O exemplo usa um repositório fictício: `servico/` (Go), `web/` (Node) e
+`docs-ai/`.
+
+### 9.1 Binário
+
+Na raiz, com `bin/` no `.gitignore`:
+
+```sh
+GOBIN=$(pwd)/bin go install github.com/rodrigodosanjosoliveira/pipeline-ai-claude/cmd/pipeline-claude@v1.4.0
+```
+
+Se houver `Makefile` na raiz, declare `PIPELINE_CLAUDE_VERSION := v1.4.0` e um
+alvo `tools` com esse comando: o `doctor` confere o binário contra a versão, e o
+CI instala a mesma.
+
+### 9.2 `.pipeline-claude.json`
+
+```json
+{
+  "version": 1,
+  "project_type": "monorepo",
+  "database": "none",
+  "git_provider": "github",
+  "base_ref": "origin/main",
+  "deliveries_dir": "docs-ai/deliveries",
+  "delivery_prefixes": ["DEL"],
+  "delivery_id_pattern": "^DEL-[0-9]{3,}$",
+  "protected_paths": [
+    "servico/",
+    "web/src/",
+    ".claude/",
+    ".mcp.json",
+    ".pipeline-claude.json"
+  ],
+  "no_agent_paths": [".claude/", ".mcp.json", ".pipeline-claude.json"],
+  "editor_agents": ["dev-servico", "dev-web"],
+  "security_surface_paths": ["servico/internal/auth/", "web/src/login/"],
+  "auto_flags": {
+    "require_security": ["servico/go.mod", "web/package-lock.json"]
+  },
+  "sensors": [
+    {"name": "servico_test", "cmd": ["go", "-C", "servico", "test", "-json", "./..."], "format": "go-test-json"},
+    {"name": "web_test", "cmd": ["npm", "--prefix", "web", "test"]},
+    {"name": "vuln", "cmd": ["go", "-C", "servico", "run", "golang.org/x/vuln/cmd/govulncheck@v1.8.0", "./..."]},
+    {"name": "mod_verify", "cmd": ["go", "-C", "servico", "mod", "verify"]}
+  ]
+}
+```
+
+- **`project_type` e `database`:** informativos. `database` aceita `postgres`,
+  `document` (banco de documentos) ou `none`.
+- **Caminhos:** sempre relativos à raiz do repositório, inclusive os de
+  `protected_paths`, `security_surface_paths` e `auto_flags`.
+- **`editor_agents`:** subagentes do próprio projeto, em `.claude/agents/`. Sem
+  nenhum, ninguém edita `protected_paths` dentro da sessão.
+- **`sensors`:** rodam na raiz e sem shell, então `cd servico && …` não
+  funciona. Use a opção de diretório da ferramenta (`go -C`, `npm --prefix`,
+  `make -C`) ou um script do projeto.
+- **`vuln` e `mod_verify`:** o `doctor` avisa quando faltam. Em repositório sem
+  Go, declare com esses nomes o equivalente da stack ou ignore o aviso.
+
+### 9.3 Índice
+
+O `delivery new` exige o índice (`<deliveries_dir>/INDEX.md`) com uma tabela com
+coluna de ID:
+
+```markdown
+# Índice de deliveries
+
+| ID | Título | Status | Data |
+|---|---|---|---|
+```
+
+Índice que já existe serve, com duas condições (TD-50): nenhuma linha em branco
+no meio da tabela de registro, e toda linha com o mesmo número de células do
+cabeçalho. `|` dentro de uma célula se escreve `\|`. Sem coluna Título, o título
+vai para a coluna Descrição.
+
+### 9.4 Hook e MCP
+
+Em `.claude/settings.json`, acrescentando ao que já existir:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {"type": "command", "command": "\"${CLAUDE_PROJECT_DIR}\"/bin/pipeline-claude hook"}
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {"type": "command", "command": "\"${CLAUDE_PROJECT_DIR}\"/bin/pipeline-claude fmt-hook"}
+        ]
+      }
+    ]
+  }
+}
+```
+
+O `fmt-hook` só formata `.go`. Para os subagentes usarem as ferramentas do
+pipeline, em `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "pipeline-claude": {
+      "type": "stdio",
+      "command": "${CLAUDE_PROJECT_DIR:-.}/bin/pipeline-claude",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+### 9.5 Conferir
+
+```sh
+bin/pipeline-claude doctor
+bin/pipeline-claude sensors
+bin/pipeline-claude delivery new --title "Primeira entrega"
+```
+
+`configuração`, `hook` e `fmt-hook` precisam dar ok. Estes avisos são esperados e
+não reprovam:
+
+- **`go`:** sem `go.mod` na raiz, a versão mínima não é verificada.
+- **`sync`:** não há `.pipeline-claude.lock`, porque nenhum arquivo é
+  gerenciado. Ignore a sugestão de rodar `adopt`, que recusa esta config. Para
+  atualizar o toolkit, troque a versão do binário.
+- **`subagentes`:** aparece enquanto os subagentes de `editor_agents` não
+  existirem em `.claude/agents/`. Crie-os à mão; a sugestão de rodar `sync` não
+  vale aqui.
+
+Confirme o bloqueio numa sessão nova do Claude Code: peça à sessão principal uma
+edição em `servico/`, que deve ser recusada.
+
+### 9.6 CI
+
+As receitas de [`CI.md`](CI.md) valem com um ajuste no GitHub Actions: sem
+`go.mod` na raiz, troque `go-version-file: go.mod` por
+`go-version-file: servico/go.mod`, ou por `go-version: stable` se não houver Go
+no repositório.
