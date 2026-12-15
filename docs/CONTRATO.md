@@ -9,7 +9,7 @@ que eles podem esperar de uma versão nova.
 
 | Parte | Compatível | Incompatível | Arquivo-referência |
 |---|---|---|---|
-| `.pipeline-claude.json` com `version: 1`: campos, padrões e validação | campo novo opcional | campo removido ou renomeado; validação mais restrita que reprove config válida | `testdata/contract/config.txt` |
+| `.pipeline-claude.json` com `version: 1`: campos, padrões e validação | campo novo opcional; valor novo aceito num campo existente | campo removido ou renomeado; validação mais restrita que reprove config válida | `testdata/contract/config.txt` |
 | `.pipeline-claude.lock` com `version: 1` | campo novo opcional | campo removido, renomeado ou com outro significado | `testdata/contract/lock.txt` |
 | Comandos, opções e códigos de saída da CLI (0 ok, 1 reprovado, 2 bloqueio do hook ou uso inválido) | comando ou opção nova | comando ou opção removida, renomeada, com outro tipo ou outro padrão; código de saída com outro significado | `testdata/contract/cli.txt` |
 | Saídas `--json` de `validate`, `doctor`, `sensors`, `delivery new`, `index sync`, `init`, `sync` e `adopt` | chave nova | chave removida ou com tipo diferente | `testdata/contract/json/validate.txt`, `testdata/contract/json/doctor.txt`, `testdata/contract/json/sensors.txt`, `testdata/contract/json/delivery-new.txt`, `testdata/contract/json/index-sync.txt`, `testdata/contract/json/init.txt`, `testdata/contract/json/sync.txt`, `testdata/contract/json/adopt.txt` |

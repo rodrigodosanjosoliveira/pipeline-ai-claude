@@ -17,6 +17,10 @@ go install github.com/rodrigodosanjosoliveira/pipeline-ai-claude/cmd/pipeline-cl
 
 - `delivery new`: sem coluna Título/Title no índice, a coluna
   Descrição/Description recebe o título (TD-50).
+- Config: `project_type` aceita `monorepo` e `database` aceita `document` e
+  `none` (TD-51). São informativos: hook, `validate` e sensores não mudam. O
+  `init` e o `adopt` continuam só para `api` + PostgreSQL; o `adopt` recusa
+  config com os valores novos. Binário anterior não carrega essa config.
 
 ### Corrigido
 

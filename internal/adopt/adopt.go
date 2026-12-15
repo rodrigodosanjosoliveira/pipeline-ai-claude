@@ -342,6 +342,13 @@ func resolveConfig(root string, opts Options, gomod []byte, d deps) (*config.Con
 		if cfg.Root() != root {
 			return nil, Item{}, fmt.Errorf("adopt: %s carregado de %s, fora da raiz", config.FileName, cfg.Root())
 		}
+		// Os templates são de api Go + PostgreSQL (TD-07).
+		if cfg.ProjectType != "api" {
+			return nil, Item{}, fmt.Errorf("adopt: project_type %q em %s: o adopt instala só em projeto \"api\"; nos outros a config é manual (TD-51)", cfg.ProjectType, config.FileName)
+		}
+		if cfg.Database != "postgres" {
+			return nil, Item{}, fmt.Errorf("adopt: database %q em %s: o adopt instala só em projeto \"postgres\"; nos outros a config é manual (TD-51)", cfg.Database, config.FileName)
+		}
 		if opts.Provider != "" && opts.Provider != cfg.GitProvider {
 			return nil, Item{}, fmt.Errorf("adopt: --provider %s diverge do git_provider %q de %s; a config existente vale", opts.Provider, cfg.GitProvider, config.FileName)
 		}
