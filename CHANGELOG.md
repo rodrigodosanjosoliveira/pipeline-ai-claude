@@ -17,7 +17,9 @@ Projeto existente: troque à mão, no `.claude/settings.json`, o comando do hook
 `PreToolUse` por
 `"\"${CLAUDE_PROJECT_DIR}\"/bin/pipeline-claude hook || exit 2"` (o arquivo é do
 projeto, o `sync` não o toca) e, se usar worktrees do Claude Code, crie
-`.worktreeinclude` com `/bin/pipeline-claude*`.
+`.worktreeinclude` com `/bin/pipeline-claude*`. Para a recusa de handoff fora do
+contrato, acrescente `"handoff_contract": true` à config e a regra 6 ao
+`docs-ai/agents/08-HANDOFF-CONTRACT.md` (os dois são do projeto).
 
 ### Adicionado
 
@@ -28,6 +30,13 @@ projeto, o `sync` não o toca) e, se usar worktrees do Claude Code, crie
   sem permissão de execução). Não reprova. Em cada clone, rode
   `git config core.hooksPath .githooks` (TD-53). Contrato: um item novo no fim
   de `checks` (`testdata/contract/json/doctor.txt`).
+- Campo opcional `handoff_contract` na config: com `true`, o
+  `pipeline_handoff_put` recusa, sem gravar, handoff com campo do contrato
+  ausente, `STATUS` fora de `ok | bloqueado`, sinal fora de `sim | nao`,
+  `DELIVERY_ID` ou `AGENT` diferentes dos argumentos, ou `CONFIRMADO` vazio com
+  `STATUS: ok`, e lista tudo o que corrigir. Ausente vale `false`. O `init` (e o
+  `adopt`, quando gera a config) liga; o contrato de handoff ganha a regra 6
+  (TD-55). Contrato: um campo novo em `testdata/contract/config.txt`.
 
 ### Corrigido
 

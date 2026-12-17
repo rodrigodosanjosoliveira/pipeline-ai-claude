@@ -322,7 +322,7 @@ var tools = []toolSpec{
 	},
 	{
 		name:        "pipeline_handoff_put",
-		description: "Grava o handoff do subagente em <deliveries_dir>/<ID>/handoffs/NN-<agent>.md, com NN sequencial, e devolve o caminho. Só cria, nunca sobrescreve. Recusado se a delivery não existir, se o subagente não tiver arquivo em .claude/agents, com conteúdo vazio, com NUL ou acima de 64 KiB, ou em caminho protegido.",
+		description: "Grava o handoff do subagente em <deliveries_dir>/<ID>/handoffs/NN-<agent>.md, com NN sequencial, e devolve o caminho. Só cria, nunca sobrescreve. Recusado se a delivery não existir, se o subagente não tiver arquivo em .claude/agents, com conteúdo vazio, com NUL ou acima de 64 KiB, ou em caminho protegido. Com handoff_contract na config, recusa também o handoff fora do contrato (campo ausente, STATUS fora de ok|bloqueado, sinal fora de sim|nao, CONFIRMADO vazio com STATUS ok) e lista o que corrigir.",
 		args: []argSpec{
 			{name: "delivery", kind: kindString, required: true, description: "ID da delivery."},
 			{name: "agent", kind: kindString, required: true, description: "Nome do subagente que grava, como em .claude/agents/<agent>.md."},

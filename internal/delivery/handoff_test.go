@@ -17,14 +17,18 @@ import (
 // subagentes pm-triage e code-reviewer.
 func handoffProject(t *testing.T, extra map[string]string) *config.Config {
 	t.Helper()
-	files := map[string]string{
+	return project(t, `"delivery_id_pattern": "^DEL-[0-9]{3}$", "delivery_prefixes": ["DEL"]`, mergeFiles(handoffFiles(), extra))
+}
+
+// handoffFiles são os arquivos do projeto de handoffProject, sem a config.
+func handoffFiles() map[string]string {
+	return map[string]string{
 		indexRel:                               indexHead + "| DEL-001 | Multa por atraso | draft | 2026-11-05 |\n",
 		deliveriesDir + "/DEL-001/report.md":   "---\ndelivery_id: DEL-001\nstatus: draft\n---\n",
 		".claude/agents/pm-triage.md":          "---\nname: pm-triage\n---\n",
 		".claude/agents/code-reviewer.md":      "---\nname: code-reviewer\n---\n",
 		".claude/agents/dev-implementation.md": "---\nname: dev-implementation\n---\n",
 	}
-	return project(t, `"delivery_id_pattern": "^DEL-[0-9]{3}$", "delivery_prefixes": ["DEL"]`, mergeFiles(files, extra))
 }
 
 func handoffsDir(cfg *config.Config) string {

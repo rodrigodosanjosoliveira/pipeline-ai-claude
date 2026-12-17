@@ -644,6 +644,37 @@ recebia verde sem evidência. Origem: D-24 do pipeline-ai, que reprova com
 como correção na v1.5.0, com aviso no `CHANGELOG.md`. O formato da saída não
 muda (TD-37).
 
+### TD-55 — `pipeline_handoff_put` recusa handoff fora do contrato
+Campo opcional `handoff_contract` (bool, ausente é `false`). Ligado, o
+`pipeline_handoff_put` confere o bloco de `08-HANDOFF-CONTRACT.md` antes de
+gravar e recusa, sem gravar nada, com a lista de todos os problemas:
+- campo ausente: `DELIVERY_ID`, `TASK_CODE`, `AGENT`, `STATUS`, `CONFIRMADO`,
+  `ASSUNCOES`, `ARQUIVOS`, `RISCOS`, `SINAIS`, `PROXIMO`, `MOTIVO`;
+- campo de uma linha (`DELIVERY_ID`, `TASK_CODE`, `AGENT`, `STATUS`, `PROXIMO`,
+  `MOTIVO`) vazio ou repetido;
+- `STATUS` fora de `ok | bloqueado`;
+- `DELIVERY_ID` ou `AGENT` diferentes dos argumentos da chamada (o nome do
+  arquivo usa o `agent`);
+- `SINAIS` sem um dos quatro sinais, ou com valor fora de `sim | nao`;
+- `CONFIRMADO` sem item com `STATUS: ok` (com `bloqueado`, pode vir vazio).
+
+Campo é a linha na coluna 0, em maiúsculas, com `:`; qualificador entre
+parênteses antes dos dois-pontos vale (`ARQUIVOS (staged):`). Sinal é a linha
+indentada dentro de `SINAIS`; o valor é a primeira palavra, sem pontuação
+colada e sem diferença de maiúscula. Campo a mais (`NAO_FAZER`, `BLOQUEIO`),
+texto em volta e cerca de código são aceitos. Não confere o conteúdo da
+evidência: isso continua com o `agent-auditor` e o QA. O `init` liga; projeto
+existente liga à mão (a config não é gerenciada).
+**Motivo:** na demo, de 83 handoffs, 17 estavam fora do contrato: 9 com
+`STATUS: concluido`, 9 sem `CONFIRMADO` (trocado por `CONFIRMACAO DOS
+ACHADOS`, `DIFF` ou `IMPLEMENTADO`), 2 sem `ARQUIVOS` ou `ASSUNCOES`. O próximo
+subagente e o roteamento por `SINAIS` dependiam de um bloco que ninguém
+conferia. A primeira versão da checagem recusava também `SECURITY: sim.` e
+`CONFIRMADO (critérios):`, formas que seguem o contrato; a regra acima as
+aceita, e a varredura dos 83 ficou sem falso positivo. Origem: D-28 do
+pipeline-ai.
+**Compatibilidade:** campo novo opcional; sem ele, nada muda (TD-37).
+
 ## Pontos em aberto
 
 1. Distribuição da camada Claude também como plugin do Claude Code.

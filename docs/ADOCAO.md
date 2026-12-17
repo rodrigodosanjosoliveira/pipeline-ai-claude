@@ -83,6 +83,9 @@ commit:
 - **`hook_log`:** opcional. Com `".pipeline-claude/hook-log.jsonl"` e
   `/.pipeline-claude/` no `.gitignore`, o hook registra cada decisão (TD-45)
   e uma delivery pode mostrar que ele foi exercitado de verdade.
+- **`handoff_contract`:** opcional. Com `true`, o `pipeline_handoff_put` recusa
+  handoff fora do contrato de `docs-ai/agents/08-HANDOFF-CONTRACT.md` e diz o
+  que corrigir (TD-55). Projeto com contrato de handoff próprio deixa desligado.
 - **`sensors`:** comandos sem shell. Projeto com build tags ou checagens
   próprias usa os alvos do `make` (`["make", "vet"]`, `["make", "test"]`,
   `["make", "vuln"]`) ou um script do projeto como sensor. Os subagentes
