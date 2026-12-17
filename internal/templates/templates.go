@@ -139,6 +139,7 @@ var projectFiles = [][2]string{
 	{".gitignore", "project/gitignore.tmpl"},
 	{".mcp.json", "project/mcp.json.tmpl"},
 	{".pipeline-claude.json", "project/pipeline-claude.json.tmpl"},
+	{".worktreeinclude", "project/worktreeinclude.tmpl"},
 	{"CLAUDE.md", "project/CLAUDE.md.tmpl"},
 	{"Makefile", "project/Makefile.tmpl"},
 	{"cmd/[[.Name]]/main.go", "project/main.go.tmpl"},

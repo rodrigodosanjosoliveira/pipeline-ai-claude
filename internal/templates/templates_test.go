@@ -479,7 +479,7 @@ func TestCatalogIsCopy(t *testing.T) {
 
 func TestProjectFiles(t *testing.T) {
 	want := []string{
-		".claude/settings.json", ".gitignore", ".mcp.json", ".pipeline-claude.json",
+		".claude/settings.json", ".gitignore", ".mcp.json", ".pipeline-claude.json", ".worktreeinclude",
 		"CLAUDE.md", "Makefile",
 		"cmd/[[.Name]]/main.go", "cmd/[[.Name]]/main_test.go",
 		"docs-ai/01-INVARIANTES-GLOBAIS.md", "docs-ai/03-MAPA-RAPIDO-MODULOS.md",
@@ -855,7 +855,7 @@ func TestSettingsJSON(t *testing.T) {
 		t.Errorf("permissions.deny = %v, esperado %v", s.Permissions.Deny, want)
 	}
 	cmds := map[string]string{
-		"PreToolUse":  `"${CLAUDE_PROJECT_DIR}"/bin/pipeline-claude hook`,
+		"PreToolUse":  `"${CLAUDE_PROJECT_DIR}"/bin/pipeline-claude hook || exit 2`,
 		"PostToolUse": `"${CLAUDE_PROJECT_DIR}"/bin/pipeline-claude fmt-hook`,
 	}
 	matchers := map[string]string{"PreToolUse": "Edit|Write|MultiEdit|NotebookEdit", "PostToolUse": "Edit|Write|MultiEdit"}
@@ -935,6 +935,15 @@ func TestGitignore(t *testing.T) {
 	// O log do hook (TD-45) fica fora do git.
 	if !slices.Contains(lines, "/.pipeline-claude/") {
 		t.Error(".gitignore sem /.pipeline-claude/")
+	}
+}
+
+// O binário é ignorado pelo git: sem o .worktreeinclude, a worktree criada
+// pelo Claude Code nasce sem ele e o hook bloqueia toda edição (TD-52).
+func TestWorktreeInclude(t *testing.T) {
+	lines := strings.Split(render(t, ".worktreeinclude", sampleData()), "\n")
+	if !slices.Contains(lines, "/bin/pipeline-claude*") {
+		t.Errorf(".worktreeinclude sem /bin/pipeline-claude*: %q", lines)
 	}
 }
 

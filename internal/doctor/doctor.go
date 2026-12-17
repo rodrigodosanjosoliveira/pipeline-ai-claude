@@ -315,7 +315,7 @@ type hookCommand struct {
 	Command string `json:"command"`
 }
 
-const hookSnippet = `registre em ` + settingsFile + `: {"hooks": {"PreToolUse": [{"matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/bin/pipeline-claude hook"}]}]}}`
+const hookSnippet = `registre em ` + settingsFile + `: {"hooks": {"PreToolUse": [{"matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/bin/pipeline-claude hook || exit 2"}]}]}}`
 
 const fmtHookSnippet = `registre em ` + settingsFile + `: {"hooks": {"PostToolUse": [{"matcher": "Edit|Write|MultiEdit", "hooks": [{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/bin/pipeline-claude fmt-hook"}]}]}}`
 
@@ -398,6 +398,14 @@ func hookCheck(st settingsState) Check {
 		return bad(checkHook, StatusError, "matcher do hook não cobre "+strings.Join(missing, ", "),
 			`use "matcher": "Edit|Write|MultiEdit|NotebookEdit" em `+settingsFile)
 	}
+	// Binário ausente sai com 127, que o Claude Code trata como erro não
+	// bloqueante: sem "|| exit 2" a edição é liberada (TD-52).
+	closed, _ := registrations(st.s, isFailClosedHook, "PreToolUse", editTools)
+	if open := missingTools(editTools, closed); len(open) > 0 {
+		return bad(checkHook, StatusWarn,
+			"comando do hook sem `"+failClosedSuffix+"` para "+strings.Join(open, ", ")+": sem o binário (clone ou worktree sem make tools), a edição é liberada",
+			"em "+settingsFile+`, use "command": "\"${CLAUDE_PROJECT_DIR}\"/bin/pipeline-claude hook `+failClosedSuffix+`"`)
+	}
 	return ok(checkHook, "registrado em PreToolUse para "+strings.Join(editTools, "|"))
 }
 
@@ -426,9 +434,21 @@ func fmtHookCheck(st settingsState) Check {
 	return ok(checkFmtHook, "registrado em PostToolUse para "+strings.Join(fmtTools, "|"))
 }
 
+// failClosedSuffix, no fim do comando do hook, faz qualquer falha dele
+// (inclusive binário ausente) bloquear a edição (TD-52).
+const failClosedSuffix = "|| exit 2"
+
 // isHookCommand reconhece "pipeline-claude hook", com o binário por caminho
-// e aspas opcionais, e nada além.
-func isHookCommand(cmd string) bool { return isToolkitCommand(cmd, "hook") }
+// e aspas opcionais, com ou sem failClosedSuffix, e nada além.
+func isHookCommand(cmd string) bool {
+	return isToolkitCommand(cmd, "hook") || isFailClosedHook(cmd)
+}
+
+// isFailClosedHook reconhece "pipeline-claude hook || exit 2".
+func isFailClosedHook(cmd string) bool {
+	base, found := strings.CutSuffix(strings.TrimSpace(cmd), " "+failClosedSuffix)
+	return found && isToolkitCommand(base, "hook")
+}
 
 // isFmtHookCommand reconhece "pipeline-claude fmt-hook", nas mesmas regras.
 func isFmtHookCommand(cmd string) bool { return isToolkitCommand(cmd, "fmt-hook") }
@@ -442,8 +462,13 @@ func SettingsHooks(root string) (hook, fmtHook Check) {
 }
 
 // IsToolkitCommand reconhece "pipeline-claude <sub>" como o doctor reconhece
-// o hook e o fmt-hook.
-func IsToolkitCommand(cmd, sub string) bool { return isToolkitCommand(cmd, sub) }
+// o hook (com ou sem "|| exit 2") e o fmt-hook.
+func IsToolkitCommand(cmd, sub string) bool {
+	if sub == "hook" {
+		return isHookCommand(cmd)
+	}
+	return isToolkitCommand(cmd, sub)
+}
 
 // isToolkitCommand reconhece "pipeline-claude <sub>" exatamente: subcomando
 // por igualdade, sem argumento extra, então hook e fmt-hook não se confundem.

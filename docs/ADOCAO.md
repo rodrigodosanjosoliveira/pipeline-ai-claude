@@ -50,10 +50,15 @@ Cria o que falta, `.pipeline-claude.json` (se não existir) e
   Se já houver outro hook de bloqueio, decida se ele continua: com o
   `pipeline-claude hook`, os subagentes de `editor_agents` editam os caminhos
   protegidos e a sessão principal continua bloqueada, o que costuma substituir
-  fluxos de "agente gera patch, humano aplica".
+  fluxos de "agente gera patch, humano aplica". Mantenha o `|| exit 2` no
+  comando do hook: sem ele, um clone ou worktree sem o binário libera a edição
+  (TD-52).
 - **`Makefile`:** `PIPELINE_CLAUDE_VERSION` e o alvo `tools`.
 - **`CLAUDE.md`:** a seção da pipeline; o resto do arquivo continua do projeto.
 - **`.gitignore`:** `bin/`.
+- **`.worktreeinclude`** (o `adopt` não instrui): com a linha
+  `/bin/pipeline-claude*`, as worktrees criadas pelo Claude Code recebem o
+  binário. Sem ele, o hook bloqueia toda edição nelas até o `make tools`.
 - **`git config core.hooksPath .githooks`:** para o pre-push gerenciado rodar.
 
 ## 4. Ajustar a configuração
@@ -228,7 +233,7 @@ Em `.claude/settings.json`, acrescentando ao que já existir:
       {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [
-          {"type": "command", "command": "\"${CLAUDE_PROJECT_DIR}\"/bin/pipeline-claude hook"}
+          {"type": "command", "command": "\"${CLAUDE_PROJECT_DIR}\"/bin/pipeline-claude hook || exit 2"}
         ]
       }
     ],

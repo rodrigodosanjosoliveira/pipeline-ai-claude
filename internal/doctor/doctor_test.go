@@ -28,13 +28,13 @@ const validConfig = `{"version": 1, "project_type": "api", "database": "postgres
  "protected_paths": ["internal/"], "editor_agents": ["dev-implementation"]}`
 
 const validSettings = `{"hooks": {"PreToolUse": [{"matcher": "Edit|Write|MultiEdit|NotebookEdit",
- "hooks": [{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/bin/pipeline-claude hook"}]}],
+ "hooks": [{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/bin/pipeline-claude hook || exit 2"}]}],
  "PostToolUse": [{"matcher": "Edit|Write|MultiEdit",
  "hooks": [{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/bin/pipeline-claude fmt-hook"}]}]}}`
 
 // hookOnlySettings é o registro do hook sem o fmt-hook (o validSettings da Fase 1).
 const hookOnlySettings = `{"hooks": {"PreToolUse": [{"matcher": "Edit|Write|MultiEdit|NotebookEdit",
- "hooks": [{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/bin/pipeline-claude hook"}]}]}}`
+ "hooks": [{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/bin/pipeline-claude hook || exit 2"}]}]}}`
 
 // hookEntryJSON monta uma entrada de evento do settings.json.
 func hookEntryJSON(event, matcher, command string) string {
@@ -285,16 +285,29 @@ func TestCheckHook(t *testing.T) {
 		mention  string
 	}{
 		{"registrado", validSettings, StatusOK, ""},
-		{"comando no PATH", entry("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "pipeline-claude hook"), StatusOK, ""},
-		{"comando relativo", entry("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "bin/pipeline-claude hook"), StatusOK, ""},
-		{"matcher em outra ordem", entry("PreToolUse", "NotebookEdit|MultiEdit|Write|Edit", "pipeline-claude hook"), StatusOK, ""},
-		{"matcher curinga", entry("PreToolUse", "*", "pipeline-claude hook"), StatusOK, ""},
-		{"matcher vazio", entry("PreToolUse", "", "pipeline-claude hook"), StatusOK, ""},
-		{"matcher regex", entry("PreToolUse", "Edit|Write|.*Edit", "pipeline-claude hook"), StatusOK, ""},
-		{"matcher sem NotebookEdit", entry("PreToolUse", "Edit|Write|MultiEdit", "pipeline-claude hook"), StatusError, "NotebookEdit"},
-		{"matcher só Edit casa prefixo não", entry("PreToolUse", "Edit", "pipeline-claude hook"), StatusError, "MultiEdit"},
-		{"evento errado", entry("PostToolUse", "Edit|Write|MultiEdit|NotebookEdit", "pipeline-claude hook"), StatusError, "PreToolUse"},
+		{"comando no PATH", entry("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "pipeline-claude hook || exit 2"), StatusOK, ""},
+		{"comando relativo", entry("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "bin/pipeline-claude hook || exit 2"), StatusOK, ""},
+		{"matcher em outra ordem", entry("PreToolUse", "NotebookEdit|MultiEdit|Write|Edit", "pipeline-claude hook || exit 2"), StatusOK, ""},
+		{"matcher curinga", entry("PreToolUse", "*", "pipeline-claude hook || exit 2"), StatusOK, ""},
+		{"matcher vazio", entry("PreToolUse", "", "pipeline-claude hook || exit 2"), StatusOK, ""},
+		{"matcher regex", entry("PreToolUse", "Edit|Write|.*Edit", "pipeline-claude hook || exit 2"), StatusOK, ""},
+		{"matcher sem NotebookEdit", entry("PreToolUse", "Edit|Write|MultiEdit", "pipeline-claude hook || exit 2"), StatusError, "NotebookEdit"},
+		{"matcher só Edit casa prefixo não", entry("PreToolUse", "Edit", "pipeline-claude hook || exit 2"), StatusError, "MultiEdit"},
+		{"evento errado", entry("PostToolUse", "Edit|Write|MultiEdit|NotebookEdit", "pipeline-claude hook || exit 2"), StatusError, "PreToolUse"},
 		{"outro comando", entry("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "pipeline-claude validate"), StatusError, "pipeline-claude hook"},
+		// Sem "|| exit 2", binário ausente sai com 127 e o Claude Code libera a
+		// edição: aviso (TD-52).
+		{"sem || exit 2", entry("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "pipeline-claude hook"), StatusWarn, "|| exit 2"},
+		{"sem || exit 2 e matcher incompleto", entry("PreToolUse", "Edit", "pipeline-claude hook"), StatusError, "MultiEdit"},
+		{"forma fechada só em parte das ferramentas", `{"hooks": {"PreToolUse": [
+			 {"matcher": "Edit", "hooks": [{"type": "command", "command": "pipeline-claude hook || exit 2"}]},
+			 {"matcher": "Write|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": "pipeline-claude hook"}]}]}}`,
+			StatusWarn, "Write, MultiEdit, NotebookEdit"},
+		{"forma aberta ao lado da fechada", `{"hooks": {"PreToolUse": [
+			 {"matcher": "*", "hooks": [{"type": "command", "command": "pipeline-claude hook || exit 2"}]},
+			 {"matcher": "*", "hooks": [{"type": "command", "command": "pipeline-claude hook"}]}]}}`,
+			StatusOK, ""},
+		{"|| exit 0 não vale", entry("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "pipeline-claude hook || exit 0"), StatusError, "pipeline-claude hook"},
 		{"comando com argumento extra", entry("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "pipeline-claude hook || true"), StatusError, "pipeline-claude hook"},
 		{"sem hooks", `{}`, StatusError, "pipeline-claude hook"},
 		{"settings ausente", "", StatusError, "settings.json"},
@@ -310,15 +323,15 @@ func TestCheckHook(t *testing.T) {
 			StatusError, "pipeline-claude hook não registrado"},
 		{"fmt-hook no PreToolUse não quebra o hook",
 			`{"hooks": {"PreToolUse": [
-			 {"matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": "pipeline-claude hook"}]},
+			 {"matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": "pipeline-claude hook || exit 2"}]},
 			 {"matcher": "Edit|Write|MultiEdit", "hooks": [{"type": "command", "command": "pipeline-claude fmt-hook"}]}]}}`,
 			StatusOK, ""},
 		{"hook no PostToolUse ao lado do fmt-hook continua erro",
 			settingsWith(
-				hookEntryJSON("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "pipeline-claude hook"),
+				hookEntryJSON("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "pipeline-claude hook || exit 2"),
 				`"PostToolUse": [{"matcher": "Edit|Write|MultiEdit", "hooks": [
 				 {"type": "command", "command": "pipeline-claude fmt-hook"},
-				 {"type": "command", "command": "pipeline-claude hook"}]}]`),
+				 {"type": "command", "command": "pipeline-claude hook || exit 2"}]}]`),
 			StatusError, "PostToolUse"},
 	}
 	for _, tt := range tests {
@@ -336,7 +349,7 @@ func TestCheckHook(t *testing.T) {
 }
 
 func TestCheckFmtHook(t *testing.T) {
-	pre := hookEntryJSON("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "pipeline-claude hook")
+	pre := hookEntryJSON("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit", "pipeline-claude hook || exit 2")
 	post := func(matcher, command string) string { return hookEntryJSON("PostToolUse", matcher, command) }
 	tests := []struct {
 		name     string
@@ -359,17 +372,17 @@ func TestCheckFmtHook(t *testing.T) {
 		{"sem hooks", `{}`, StatusWarn, "fmt-hook", StatusError},
 		// No PreToolUse o fmt-hook sai com 2 (evento errado) e bloquearia toda edição.
 		{"no PreToolUse", `{"hooks": {"PreToolUse": [
-			 {"matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": "pipeline-claude hook"}]},
+			 {"matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": "pipeline-claude hook || exit 2"}]},
 			 {"matcher": "Edit|Write|MultiEdit", "hooks": [{"type": "command", "command": "pipeline-claude fmt-hook"}]}]}}`,
 			StatusError, "PreToolUse", StatusOK},
 		{"no PreToolUse e no PostToolUse", `{"hooks": {"PreToolUse": [
-			 {"matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": "pipeline-claude hook"}]},
+			 {"matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": "pipeline-claude hook || exit 2"}]},
 			 {"matcher": "Edit", "hooks": [{"type": "command", "command": "pipeline-claude fmt-hook"}]}],
 			 ` + post("Edit|Write|MultiEdit", "pipeline-claude fmt-hook") + `}}`,
 			StatusError, "PostToolUse", StatusOK},
 		{"em outro evento", settingsWith(pre, hookEntryJSON("Stop", "", "pipeline-claude fmt-hook")), StatusError, "Stop", StatusOK},
 		// O hook no PostToolUse não conta como fmt-hook (e é erro na checagem hook).
-		{"hook no PostToolUse não satisfaz", settingsWith(pre, post("Edit|Write|MultiEdit", "pipeline-claude hook")), StatusWarn, "fmt-hook", StatusError},
+		{"hook no PostToolUse não satisfaz", settingsWith(pre, post("Edit|Write|MultiEdit", "pipeline-claude hook || exit 2")), StatusWarn, "fmt-hook", StatusError},
 		{"outro subcomando", settingsWith(pre, post("Edit|Write|MultiEdit", "pipeline-claude fmthook")), StatusWarn, "fmt-hook", StatusOK},
 		{"argumento extra", settingsWith(pre, post("Edit|Write|MultiEdit", "pipeline-claude fmt-hook || true")), StatusWarn, "fmt-hook", StatusOK},
 		{"outro binário", settingsWith(pre, post("Edit|Write|MultiEdit", "gofmt-hook fmt-hook")), StatusWarn, "fmt-hook", StatusOK},
@@ -412,6 +425,10 @@ func TestToolkitCommand(t *testing.T) {
 		{"pipeline-claude fmt-hook", false, true},
 		{`"$CLAUDE_PROJECT_DIR"/bin/pipeline-claude hook`, true, false},
 		{`"$CLAUDE_PROJECT_DIR"/bin/pipeline-claude fmt-hook`, false, true},
+		{"pipeline-claude hook || exit 2", true, false},
+		{"pipeline-claude hook || exit 2 || true", false, false},
+		{"pipeline-claude hook ; exit 2", false, false},
+		{"pipeline-claude fmt-hook || exit 2", false, false},
 		{"pipeline-claude fmt-hook hook", false, false},
 		{"pipeline-claude hook fmt-hook", false, false},
 		{"pipeline-claude fmthook", false, false},

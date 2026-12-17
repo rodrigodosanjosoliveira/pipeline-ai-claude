@@ -482,7 +482,7 @@ const fullSettings = `{
   "permissions": {"deny": ["Edit(/.claude/**)", "Edit(/.mcp.json)", "Edit(/.pipeline-claude.json)", "Edit(/.pipeline-claude.lock)", "Bash(rm:*)"]},
   "hooks": {
     "PreToolUse": [
-      {"matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": "\"${CLAUDE_PROJECT_DIR}\"/bin/pipeline-claude hook"}]}
+      {"matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": "\"${CLAUDE_PROJECT_DIR}\"/bin/pipeline-claude hook || exit 2"}]}
     ],
     "PostToolUse": [
       {"matcher": "Edit|Write|MultiEdit", "hooks": [{"type": "command", "command": "bin/pipeline-claude fmt-hook"}]}
@@ -503,7 +503,7 @@ func TestAdoptSettingsInstructions(t *testing.T) {
 			t.Fatalf("instruções = %+v, quer hook, fmt-hook e deny", got)
 		}
 		hook, fmtHook, deny := got[0], got[1], got[2]
-		if !strings.Contains(hook.Snippet, `"PreToolUse"`) || !strings.Contains(hook.Snippet, `/bin/pipeline-claude hook`) ||
+		if !strings.Contains(hook.Snippet, `"PreToolUse"`) || !strings.Contains(hook.Snippet, `/bin/pipeline-claude hook || exit 2`) ||
 			!strings.Contains(hook.Snippet, `"Edit|Write|MultiEdit|NotebookEdit"`) {
 			t.Errorf("trecho do hook = %s", hook.Snippet)
 		}
@@ -531,6 +531,20 @@ func TestAdoptSettingsInstructions(t *testing.T) {
 		a := mustPlan(t, opts(root))
 		if got := instructionsFor(a, settings); len(got) != 0 {
 			t.Errorf("instruções para settings completo: %+v", got)
+		}
+	})
+	t.Run("hook sem || exit 2", func(t *testing.T) {
+		open := strings.Replace(fullSettings, "hook || exit 2", "hook", 1)
+		root := newProject(t, with(map[string]string{settings: open}), githubURL)
+		got := instructionsFor(mustPlan(t, opts(root)), settings)
+		if len(got) != 1 || !strings.Contains(got[0].Snippet, "hook || exit 2") {
+			t.Fatalf("instruções = %+v, quer só a do hook com || exit 2", got)
+		}
+		if !strings.Contains(got[0].Reason, "substitua") || strings.Contains(got[0].Reason, "acrescente") {
+			t.Errorf("registro já existe: o motivo deve pedir para substituir: %s", got[0].Reason)
+		}
+		if strings.Contains(got[0].Reason, "já tem outro hook") {
+			t.Errorf("o hook do toolkit contado como outro hook: %s", got[0].Reason)
 		}
 	})
 	t.Run("deny parcial", func(t *testing.T) {
