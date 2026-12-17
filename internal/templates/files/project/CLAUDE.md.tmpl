@@ -13,7 +13,8 @@ não edita código protegido.** O hook `PreToolUse` (`bin/pipeline-claude hook`)
 bloqueia edição em `protected_paths` quando a chamada não vem de um subagente de
 `editor_agents` (`.pipeline-claude.json`), e ninguém na sessão edita
 `no_agent_paths` (`.claude/`, `.mcp.json`, `.pipeline-claude.json`,
-`.pipeline-claude.lock`): essas mudanças são feitas fora da sessão.
+`.pipeline-claude.lock`): essas mudanças são feitas fora da sessão. Sem o
+binário (clone ou worktree nova), o hook bloqueia toda edição: rode `make tools`.
 
 Com IA, o gargalo não é gerar código, é verificá-lo. Cada etapa do fluxo é um
 subagente com ferramentas restritas e um gate determinístico com evidência.

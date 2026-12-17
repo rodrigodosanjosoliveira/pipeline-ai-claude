@@ -13,6 +13,26 @@ go install github.com/rodrigodosanjosoliveira/pipeline-ai-claude/cmd/pipeline-cl
 
 ## [Não lançado]
 
+Projeto existente: troque à mão, no `.claude/settings.json`, o comando do hook do
+`PreToolUse` por
+`"\"${CLAUDE_PROJECT_DIR}\"/bin/pipeline-claude hook || exit 2"` (o arquivo é do
+projeto, o `sync` não o toca) e, se usar worktrees do Claude Code, crie
+`.worktreeinclude` com `/bin/pipeline-claude*`.
+
+### Adicionado
+
+- `init` gera `.worktreeinclude`, para o binário ir às worktrees criadas pelo
+  Claude Code (TD-52).
+
+### Corrigido
+
+- Hook sem o binário (clone ou worktree sem `make tools`) liberava a edição de
+  caminho protegido: o comando saía com 127, que o Claude Code não trata como
+  bloqueio. O `init` e o `adopt` passam a registrar o hook com `|| exit 2`
+  (TD-52).
+- `doctor`, checagem `hook`: aviso quando o comando está sem `|| exit 2`. Não
+  reprova (TD-52).
+
 ## [v1.4.0] - 2026-12-15
 
 Uso em monorepo com config manual (TD-50, TD-51): repositório com várias stacks,

@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -558,5 +559,54 @@ func TestE2EInitHookLog(t *testing.T) {
 		if !strings.Contains(log[i], want) || !strings.Contains(log[i], `"path":"internal/exemplo/`) {
 			t.Errorf("linha %d = %s, quer %s", i, log[i], want)
 		}
+	}
+}
+
+// TestE2EHookSemBinario: o comando do hook gerado pelo init bloqueia (2) quando
+// o binário não existe, em vez de sair com 127, que o Claude Code trata como
+// erro não bloqueante e libera a edição (TD-52).
+func TestE2EHookSemBinario(t *testing.T) {
+	sh, err := exec.LookPath("sh")
+	if err != nil || runtime.GOOS == "windows" {
+		t.Skip("o comando do hook roda em sh")
+	}
+	root := initProject(t)
+	var s struct {
+		Hooks map[string][]struct {
+			Hooks []struct {
+				Command string `json:"command"`
+			} `json:"hooks"`
+		} `json:"hooks"`
+	}
+	if err := json.Unmarshal([]byte(readFile(t, root, ".claude/settings.json")), &s); err != nil {
+		t.Fatal(err)
+	}
+	command := s.Hooks["PreToolUse"][0].Hooks[0].Command
+	bin := filepath.Join(root, "bin", "pipeline-claude")
+	for _, tt := range []struct {
+		name, script string
+		want         int
+	}{
+		{"binário ausente", "", 2},
+		{"binário quebrado", "#!/bin/sh\nexit 1\n", 2},
+		{"hook bloqueia", "#!/bin/sh\nexit 2\n", 2},
+		{"hook libera", "#!/bin/sh\nexit 0\n", 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.script != "" {
+				if err := os.MkdirAll(filepath.Dir(bin), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(bin, []byte(tt.script), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			cmd := exec.Command(sh, "-c", command)
+			cmd.Env = append(os.Environ(), "CLAUDE_PROJECT_DIR="+root)
+			_ = cmd.Run()
+			if got := cmd.ProcessState.ExitCode(); got != tt.want {
+				t.Errorf("exit = %d, quer %d (comando %s)", got, tt.want, command)
+			}
+		})
 	}
 }

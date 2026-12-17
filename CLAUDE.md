@@ -80,7 +80,8 @@ docs/                   decisões, guias e prompts de execução por fatia
 
 Pacotes previstos: nenhum. Guia de adoção de projeto existente em
 `docs/ADOCAO.md`. Fase 5 (v1.0) em `docs/prompts/fase-5-v1.md`; Fase 6 (v1.1) em
-`docs/prompts/fase-6-v1-1.md`; plano da v1.4 em `docs/prompts/v1-4-monorepo.md`.
+`docs/prompts/fase-6-v1-1.md`; plano da v1.4 em `docs/prompts/v1-4-monorepo.md`;
+plano da v1.5 e da v1.6 em `docs/prompts/v1-5-falsos-verdes.md`.
 Contrato estável (TD-37) em `docs/CONTRATO.md`; histórico de versões no
 `CHANGELOG.md`.
 

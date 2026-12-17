@@ -589,6 +589,28 @@ Config com os valores novos não carrega em binário anterior (falha fechada).
 e `postgres`, o que era falso. `adopt` e templates para monorepo ficam para
 quando um segundo monorepo mostrar o que é comum.
 
+### TD-52 — Hook sem binário bloqueia
+O comando do hook no `PreToolUse` passa a ser
+`"${CLAUDE_PROJECT_DIR}"/bin/pipeline-claude hook || exit 2`: qualquer saída
+diferente de zero vira 2. O `init` gera assim, o `adopt` instrui assim (com
+"substitua", quando o hook já está registrado na forma antiga) e o `doctor` dá
+aviso, não erro, na forma sem `|| exit 2`: ela funciona enquanto o binário
+existe, e o `settings.json` é do projeto (TD-15), então o `sync` não a troca. Só
+esse sufixo é aceito; `|| exit 0`, `|| true` e outros continuam "não registrado".
+O `fmt-hook` fica como está: no `PostToolUse` nada é bloqueado. O `init` gera
+também `.worktreeinclude` (do projeto) com `/bin/pipeline-claude*`, para o
+binário, ignorado pelo git, ir para as worktrees que o Claude Code cria. Em
+worktree criada à mão ou clone novo, o hook bloqueia até o `make tools`.
+**Motivo:** `bin/` fica fora do git. Sem o binário, o shell sai com 127, que o
+Claude Code trata como erro não bloqueante, e a edição prossegue: a falha fechada
+(regra 3, TD-08) valia dentro do binário, não para a falta dele. Reproduzido
+numa sessão real do Claude Code 2.1.351, que editou um arquivo de
+`protected_paths`.
+**Alternativa descartada:** `"onFailure": "block"` no registro do hook exige
+Claude Code 2.1.295 ou mais novo; o `|| exit 2` não depende da versão.
+**Limite conhecido:** hook encerrado por tempo esgotado não passa pelo
+`|| exit 2`.
+
 ## Pontos em aberto
 
 1. Distribuição da camada Claude também como plugin do Claude Code.

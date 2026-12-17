@@ -723,7 +723,12 @@ func settingsInstructions(root string, pf projectFile) ([]Instruction, error) {
 		if err != nil {
 			return nil, err
 		}
-		reason := h.check.Message + "; acrescente o registro em hooks." + h.event
+		verb := "acrescente"
+		if registered(cur, h.event, h.sub) {
+			// Dois registros rodariam os dois comandos.
+			verb = "substitua"
+		}
+		reason := h.check.Message + "; " + verb + " o registro em hooks." + h.event
 		if others := otherCommands(cur, h.event, h.sub); len(others) > 0 {
 			reason += "; " + h.event + " já tem outro hook (" + strings.Join(others, ", ") + "): o projeto decide se o remove"
 		}
@@ -748,6 +753,15 @@ func settingsInstructions(root string, pf projectFile) ([]Instruction, error) {
 		})
 	}
 	return out, nil
+}
+
+// registered diz se pipeline-claude <sub> já está registrado em event.
+func registered(s settingsJSON, event, sub string) bool {
+	return slices.ContainsFunc(s.Hooks[event], func(en hookEntry) bool {
+		return slices.ContainsFunc(en.Hooks, func(h hookCommand) bool {
+			return doctor.IsToolkitCommand(h.Command, sub)
+		})
+	})
 }
 
 // otherCommands lista, ordenados e sem repetição, os comandos registrados em
