@@ -1,0 +1,3 @@
+{"Time":"2026-12-17T12:25:32.773699-03:00","Action":"start","Package":"example.com/biblioteca/vazio"}
+{"Time":"2026-12-17T12:25:32.774033-03:00","Action":"output","Package":"example.com/biblioteca/vazio","Output":"?   \texample.com/biblioteca/vazio\t[no test files]\n"}
+{"Time":"2026-12-17T12:25:32.774041-03:00","Action":"skip","Package":"example.com/biblioteca/vazio","Elapsed":0}

@@ -627,6 +627,23 @@ projeto do `init` ficava sem o bloqueio de push na `main`, e nada avisava.
 **Limite conhecido:** projeto que usa outra ferramenta de hooks e chama o
 `.githooks/pre-push` de dentro dela continua com o aviso.
 
+### TD-54 — Sensor `go-test-json` sem nenhum teste reprova
+Com `format: go-test-json`, saída legível, exit 0 e nenhum teste no resumo
+(passou, falhou e pulado somam zero), o sensor reprova com
+`nenhum teste executado`. Cobre pacote sem arquivo de teste e `-run` que não casa
+com nada. Teste pulado conta como executado: projeto em que tudo pula continua
+regido por `skips` (TD-43). Exit diferente de 0 mantém o erro que já tinha
+(build quebrado, por exemplo). Sem opção para desligar: sensor que não roda
+teste não deve existir, e quem não tem teste tira o sensor `test` da config.
+Pacote sem teste ao lado de pacote com teste continua verde; a contagem
+`sem testes` segue no resumo.
+**Motivo:** projeto sem nenhum teste tinha o sensor `test` aprovado, e o QA
+recebia verde sem evidência. Origem: D-24 do pipeline-ai, que reprova com
+`tests_run == 0`.
+**Compatibilidade:** muda o resultado de projeto que hoje passa sem teste; entra
+como correção na v1.5.0, com aviso no `CHANGELOG.md`. O formato da saída não
+muda (TD-37).
+
 ## Pontos em aberto
 
 1. Distribuição da camada Claude também como plugin do Claude Code.

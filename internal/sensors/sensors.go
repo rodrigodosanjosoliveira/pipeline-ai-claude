@@ -251,8 +251,8 @@ func runOne(parent context.Context, root string, s config.Sensor, timeout time.D
 const stderrLimit = 2 << 10
 
 // goTestResult troca a saída crua pelo resumo do go test -json e aplica as
-// regras do TD-43: linha ilegível, teste falho com exit 0 e, com skips: fail,
-// teste pulado reprovam. res.Output chega com o stderr.
+// regras do TD-43 e do TD-54: linha ilegível, teste falho com exit 0, nenhum
+// teste executado e, com skips: fail, teste pulado reprovam. res.Output chega com o stderr.
 func goTestResult(res *SensorResult, s config.Sensor, events *goTestParser) {
 	stderr := res.Output
 	sum, perr := events.finish()
@@ -266,6 +266,10 @@ func goTestResult(res *SensorResult, s config.Sensor, events *goTestParser) {
 		case res.ExitCode == 0 && (sum.Failed > 0 || sum.PackagesFailed > 0):
 			res.OK = false
 			res.Error = fmt.Sprintf("go test saiu com 0, mas há %d teste(s) com falha e %d pacote(s) com falha", sum.Failed, sum.PackagesFailed)
+		case res.OK && sum.Passed+sum.Failed+sum.Skipped == 0:
+			// TD-54: sem teste nenhum, o verde não prova nada.
+			res.OK = false
+			res.Error = "nenhum teste executado: o go test saiu com 0 sem rodar teste (sem arquivo de teste ou -run sem correspondência)"
 		case res.OK && s.Skips == config.SkipsFail && sum.Skipped > 0:
 			res.OK = false
 			res.Error = fmt.Sprintf("%d teste(s) pulado(s) com skips: %s", sum.Skipped, config.SkipsFail)

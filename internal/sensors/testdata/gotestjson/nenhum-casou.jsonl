@@ -1,0 +1,8 @@
+{"Time":"2026-12-17T12:25:33.219527-03:00","Action":"start","Package":"example.com/biblioteca/acervo"}
+{"Time":"2026-12-17T12:25:33.21965-03:00","Action":"start","Package":"example.com/biblioteca/vazio"}
+{"Time":"2026-12-17T12:25:33.219675-03:00","Action":"output","Package":"example.com/biblioteca/vazio","Output":"?   \texample.com/biblioteca/vazio\t[no test files]\n"}
+{"Time":"2026-12-17T12:25:33.219694-03:00","Action":"skip","Package":"example.com/biblioteca/vazio","Elapsed":0}
+{"Time":"2026-12-17T12:25:33.643806-03:00","Action":"output","Package":"example.com/biblioteca/acervo","Output":"testing: warning: no tests to run\n"}
+{"Time":"2026-12-17T12:25:33.644321-03:00","Action":"output","Package":"example.com/biblioteca/acervo","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-17T12:25:33.645498-03:00","Action":"output","Package":"example.com/biblioteca/acervo","Output":"ok  \texample.com/biblioteca/acervo\t0.426s [no tests to run]\n"}
+{"Time":"2026-12-17T12:25:33.648859-03:00","Action":"pass","Package":"example.com/biblioteca/acervo","Elapsed":0.429}

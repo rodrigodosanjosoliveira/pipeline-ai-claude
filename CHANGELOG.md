@@ -37,6 +37,12 @@ projeto, o `sync` não o toca) e, se usar worktrees do Claude Code, crie
   (TD-52).
 - `doctor`, checagem `hook`: aviso quando o comando está sem `|| exit 2`. Não
   reprova (TD-52).
+- Sensor com `"format": "go-test-json"` aprovava sem rodar teste nenhum (sem
+  arquivo de teste, `-run` sem correspondência). Agora reprova com
+  `nenhum teste executado` (TD-54). **Muda o resultado:** projeto, ou
+  subprojeto de monorepo, sem teste algum passa a ter o sensor reprovado;
+  escreva o primeiro teste ou tire o sensor da config. Teste pulado conta como
+  executado e segue a regra de `skips`.
 
 ## [v1.4.0] - 2026-12-15
 
