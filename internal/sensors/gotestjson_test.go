@@ -19,7 +19,9 @@ import (
 //   - misto.jsonl: acervo (pass, skip, subteste pulado), emprestimo (um teste
 //     falha) e vazio (sem arquivos de teste); exit 1;
 //   - pulados.jsonl: só acervo e vazio; exit 0;
-//   - build.jsonl: pacote que não compila; exit 1.
+//   - build.jsonl: pacote que não compila; exit 1;
+//   - sem-testes.jsonl: só vazio (sem arquivos de teste); exit 0;
+//   - nenhum-casou.jsonl: -run que não casa com nenhum teste; exit 0.
 func goTestData(t testing.TB, name string) string {
 	t.Helper()
 	p, err := filepath.Abs(filepath.Join("testdata", "gotestjson", name))
@@ -475,6 +477,23 @@ func TestRunGoTestJSON(t *testing.T) {
 		{
 			name: "stderr não aparece quando o sensor passa", sensor: sensor("test", "pulados.jsonl", "0", config.SkipsWarn, "go: baixando-modulo"),
 			ok: true, skipped: 2, outNot: []string{"baixando-modulo", "stderr:"},
+		},
+		// TD-54: zero testes executados reprova, com exit 0.
+		{
+			name: "sem arquivo de teste reprova", sensor: sensor("test", "sem-testes.jsonl", "0", config.SkipsWarn),
+			errHas: "nenhum teste executado", outHas: []string{"1 sem testes", "0 passaram"},
+		},
+		{
+			name: "-run que não casa com nenhum teste reprova", sensor: sensor("test", "nenhum-casou.jsonl", "0", config.SkipsWarn),
+			errHas: "nenhum teste executado",
+		},
+		{
+			name: "zero testes com skips: fail cita a regra de zero testes", sensor: sensor("test", "sem-testes.jsonl", "0", config.SkipsFail),
+			errHas: "nenhum teste executado",
+		},
+		{
+			name: "zero testes com build quebrado mantém o erro do build", sensor: sensor("test", "build.jsonl", "1", config.SkipsWarn),
+			outHas: []string{"cannot use"},
 		},
 		{
 			name:   "linha ilegível reprova com o erro",
