@@ -59,7 +59,8 @@ Cria o que falta, `.pipeline-claude.json` (se não existir) e
 - **`.worktreeinclude`** (o `adopt` não instrui): com a linha
   `/bin/pipeline-claude*`, as worktrees criadas pelo Claude Code recebem o
   binário. Sem ele, o hook bloqueia toda edição nelas até o `make tools`.
-- **`git config core.hooksPath .githooks`:** para o pre-push gerenciado rodar.
+- **`git config core.hooksPath .githooks`:** para o pre-push gerenciado rodar. É
+  config local: cada clone precisa do comando, e o `doctor` avisa se faltar.
 
 ## 4. Ajustar a configuração
 

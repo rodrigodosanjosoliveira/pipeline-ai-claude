@@ -23,6 +23,11 @@ projeto, o `sync` não o toca) e, se usar worktrees do Claude Code, crie
 
 - `init` gera `.worktreeinclude`, para o binário ir às worktrees criadas pelo
   Claude Code (TD-52).
+- `doctor`, checagem `pre-push`: aviso quando `.githooks/pre-push` existe e o git
+  não o roda (`core.hooksPath` ausente ou apontando para outro lugar, arquivo
+  sem permissão de execução). Não reprova. Em cada clone, rode
+  `git config core.hooksPath .githooks` (TD-53). Contrato: um item novo no fim
+  de `checks` (`testdata/contract/json/doctor.txt`).
 
 ### Corrigido
 

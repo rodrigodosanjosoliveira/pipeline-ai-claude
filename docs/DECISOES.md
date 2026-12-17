@@ -611,6 +611,22 @@ Claude Code 2.1.295 ou mais novo; o `|| exit 2` não depende da versão.
 **Limite conhecido:** hook encerrado por tempo esgotado não passa pelo
 `|| exit 2`.
 
+### TD-53 — `doctor` confere se o pre-push está ativo
+Checagem `pre-push`, a última da lista: com `.githooks/pre-push` no projeto,
+`core.hooksPath` precisa apontar para um diretório com esse mesmo `pre-push` (o
+do projeto ou cópia de igual conteúdo: o `claude --worktree` grava o caminho
+absoluto do repositório principal), e o arquivo precisa ser regular e, fora do
+Windows, executável (sem isso o git o ignora). O caminho relativo é resolvido a
+partir da raiz do repositório, como o git faz: num monorepo, a ação mostra `git config core.hooksPath <subdiretório>/.githooks`.
+Projeto sem o arquivo dá ok, porque a ausência de arquivo gerenciado é assunto
+da checagem `sync`. Tudo é aviso, nunca erro: a proteção da branch no servidor
+continua valendo, e o checkout do CI não tem `core.hooksPath`. Falha do git
+aparece como "não verificado", não como "não configurado". Só leitura.
+**Motivo:** `core.hooksPath` é config local e não vai no clone. Quem clonava um
+projeto do `init` ficava sem o bloqueio de push na `main`, e nada avisava.
+**Limite conhecido:** projeto que usa outra ferramenta de hooks e chama o
+`.githooks/pre-push` de dentro dela continua com o aviso.
+
 ## Pontos em aberto
 
 1. Distribuição da camada Claude também como plugin do Claude Code.
