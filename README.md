@@ -38,6 +38,9 @@ pipeline-claude init biblioteca-bairro --module example.com/biblioteca-bairro --
 cd biblioteca-bairro && make tools && bin/pipeline-claude doctor
 ```
 
+Num clone do projeto, rode também `git config core.hooksPath .githooks`: a config
+do git não vai no clone, e sem ela o pre-push não roda.
+
 O [biblioteca-bairro](https://github.com/rodrigodosanjosoliveira/biblioteca-bairro)
 é o projeto público de demonstração (fictício), criado assim pelo `init` e com as
 deliveries feitas pelo fluxo de subagentes.

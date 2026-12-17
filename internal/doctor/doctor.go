@@ -73,6 +73,7 @@ const (
 	checkImports  = "imports"
 	checkBinary   = "binário"
 	checkCaseFS   = "filesystem"
+	checkPrePush  = "pre-push"
 )
 
 // editTools são as ferramentas que o matcher do hook precisa cobrir.
@@ -184,6 +185,7 @@ func collect(start string, e env) []Check {
 		importsCheck(root, cfg, cfgErr),
 		binaryCheck(root, e),
 		caseFSCheck(root),
+		prePushCheck(root, e),
 	}
 }
 
