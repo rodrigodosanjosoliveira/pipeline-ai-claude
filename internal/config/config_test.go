@@ -673,6 +673,16 @@ func TestLoadValidacao(t *testing.T) {
 			wantErr: `skips "ignore"`,
 		},
 		{
+			name:    "handoff_contract true (TD-55)",
+			body:    bodyWith(t, map[string]any{"handoff_contract": true}),
+			wantErr: "",
+		},
+		{
+			name:    "handoff_contract de tipo errado",
+			body:    bodyWith(t, map[string]any{"handoff_contract": "sim"}),
+			wantErr: "handoff_contract",
+		},
+		{
 			name: "sensor com skips sem format",
 			body: bodyWith(t, map[string]any{"sensors": []any{
 				map[string]any{"name": "test", "cmd": []any{"go", "test", "./..."}, "skips": "fail"},

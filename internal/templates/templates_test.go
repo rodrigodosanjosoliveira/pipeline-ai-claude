@@ -1659,3 +1659,11 @@ func TestSkippedEvidence(t *testing.T) {
 		}
 	}
 }
+
+// TD-55: o init liga a recusa de handoff fora do contrato.
+func TestConfigGeradaLigaHandoffContract(t *testing.T) {
+	cfg, _ := loadGenerated(t, sampleData())
+	if !cfg.HandoffContract {
+		t.Error("config gerada sem \"handoff_contract\": true")
+	}
+}

@@ -40,3 +40,4 @@ sensors[].format string opcional
 sensors[].skips string opcional
 sensors[].timeout string opcional
 sensors[].on_demand bool opcional
+handoff_contract bool opcional

@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -114,5 +115,31 @@ func TestHandoffPutRecusadoEmCaminhoProtegido(t *testing.T) {
 				t.Errorf("pasta de handoffs criada: %v", err)
 			}
 		})
+	}
+}
+
+// TD-55: com handoff_contract, handoff fora do contrato é isError, sem gravar,
+// e a mensagem lista o que falta para o subagente corrigir.
+func TestHandoffPutForaDoContrato(t *testing.T) {
+	root := handoffRoot(t, `["internal/"], "handoff_contract": true`)
+	before := snapshot(t, root)
+	got := serve(t, root,
+		call(1, "pipeline_handoff_put", `{"delivery":"DEL-001","agent":"pm-triage","content":"STATUS: concluido\nPROXIMO: code-reviewer\n"}`),
+	)
+	want := `{"id":1,"result":{"isError":true,"content":[{"type":"text","text":"~fora do contrato"}]}}`
+	if len(got) != 1 {
+		t.Fatalf("respostas = %d: %v", len(got), got)
+	}
+	if err := match(obj(t, want), got[0]); err != nil {
+		t.Fatalf("%v\n%v", err, got[0])
+	}
+	text := got[0]["result"].(map[string]any)["content"].([]any)[0].(map[string]any)["text"].(string)
+	for _, w := range []string{`STATUS "concluido" inválido`, "falta DELIVERY_ID"} {
+		if !strings.Contains(text, w) {
+			t.Errorf("mensagem sem %q:\n%s", w, text)
+		}
+	}
+	if after := snapshot(t, root); fmt.Sprint(after) != fmt.Sprint(before) {
+		t.Errorf("recusa gravou algo no projeto")
 	}
 }

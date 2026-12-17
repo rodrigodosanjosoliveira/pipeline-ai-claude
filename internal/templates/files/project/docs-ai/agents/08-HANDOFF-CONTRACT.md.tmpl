@@ -47,3 +47,9 @@ MOTIVO: {por que este subagente e não outro}
    desbloquear e `MOTIVO` diz o que falta.
 5. **Um handoff não repete o anterior.** Carrega o que o receptor precisa, não o
    histórico inteiro.
+6. **A ferramenta confere o bloco.** Com `handoff_contract` na config, o
+   `pipeline_handoff_put` recusa handoff com campo ausente, `STATUS` fora de
+   `ok | bloqueado`, sinal fora de `sim | nao`, `DELIVERY_ID` ou `AGENT`
+   diferentes dos argumentos, ou `CONFIRMADO` vazio com `STATUS: ok`. A recusa
+   lista o que falta: corrija o bloco e grave de novo, sem trocar o conteúdo
+   do trabalho.

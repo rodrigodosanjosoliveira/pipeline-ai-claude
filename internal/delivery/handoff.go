@@ -51,8 +51,8 @@ type Handoff struct {
 // maior existente, e devolve o caminho relativo à raiz. Só cria: a criação é
 // exclusiva e, se outro processo pegou o número, tenta o próximo. Nada é
 // gravado quando a delivery não existe, o subagente não tem arquivo em
-// .claude/agents, o conteúdo é inválido ou o caminho sai da raiz (TD-17,
-// TD-41).
+// .claude/agents, o conteúdo é inválido, o handoff está fora do contrato com
+// handoff_contract ligado (TD-55) ou o caminho sai da raiz (TD-17, TD-41).
 func PutHandoff(cfg *config.Config, id, agent, content string) (string, error) {
 	if err := checkHandoffContent(content); err != nil {
 		return "", err
@@ -70,6 +70,11 @@ func PutHandoff(cfg *config.Config, id, agent, content string) (string, error) {
 	}
 	if err := regularInside(realRoot, agentFile); err != nil {
 		return "", fmt.Errorf("handoff: subagente %q sem arquivo em %s/%s.md: %v", agent, agentsDir, agent, err)
+	}
+	if cfg.HandoffContract {
+		if err := checkHandoffContract(id, agent, content); err != nil {
+			return "", fmt.Errorf("handoff: %w", err)
+		}
 	}
 
 	dir := filepath.Join(deliveryDir, HandoffsDir)

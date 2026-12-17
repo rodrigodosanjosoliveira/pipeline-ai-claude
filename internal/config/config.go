@@ -152,6 +152,11 @@ type Config struct {
 	// `pipeline-claude sensors` e pela ferramenta MCP pipeline_sensors (TD-19).
 	Sensors []Sensor `json:"sensors"`
 
+	// HandoffContract faz a ferramenta MCP pipeline_handoff_put recusar
+	// handoff fora do contrato: campo ausente, STATUS ou sinal com valor
+	// inválido, DELIVERY_ID ou AGENT de outro (TD-55). Ausente é false.
+	HandoffContract bool `json:"handoff_contract"`
+
 	// root é a raiz do projeto, preenchida no carregamento.
 	root string
 }
