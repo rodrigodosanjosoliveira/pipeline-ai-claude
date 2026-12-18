@@ -36,6 +36,16 @@ os handoffs de um subagente, use `pipeline_handoff_get` (`delivery`: o
    de persistência.
 5. Mudança de esquema → `MIGRATION: sim`; consulta nova sobre tabela grande →
    `PERFORMANCE: sim`.
+6. Classificar a reversibilidade de cada mudança de esquema:
+   - `reversível`: o `.down.sql` volta ao estado anterior sem perder dado
+     (tabela, coluna ou índice novos);
+   - `reversível com perda`: a estrutura volta, mas o dado não (`DROP COLUMN`,
+     troca de tipo com conversão, `UPDATE` em massa);
+   - `irreversível`: nem a estrutura volta de forma útil (dado apagado ou
+     agregado).
+   Com perda ou irreversível exige plano: backup antes, *expand and contract*
+   em duas deliveries, ou janela combinada com o usuário. Sem plano viável,
+   `STATUS: bloqueado` e `PROXIMO: usuário`.
 
 ## O que NÃO fazer
 
@@ -55,6 +65,8 @@ O bloco de `docs-ai/agents/08-HANDOFF-CONTRACT.md`, com:
 - `ENTIDADES_DOMINIO`: structs e campos de negócio.
 - `ESQUEMA_BANCO`: tabelas, colunas, chaves e restrições.
 - `PADROES_DE_ACESSO`: consultas e leituras previstas.
+- `REVERSIBILIDADE`: a classe de cada mudança de esquema e, para com perda ou
+  irreversível, o plano.
 
 Grave o handoff com a ferramenta MCP `pipeline_handoff_put` (`delivery`: o
 `DELIVERY_ID`; `agent`: `data-model`; `content`: o bloco completo). Devolva à

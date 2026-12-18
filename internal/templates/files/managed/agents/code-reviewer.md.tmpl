@@ -46,6 +46,13 @@ Uma revisão que só produz `SUGESTAO` num diff com problema real é `DRIFT`.
 - Código de status coerente com o erro; mensagem sem detalhe interno
 - Timeout em servidor e em cliente HTTP
 
+**Excesso de engenharia**
+- Degrau pulado da escada de decisão: não fazer (YAGNI) → reusar o que já
+  existe no repositório → stdlib → dependência que já está no `go.mod` →
+  código novo mínimo (o `ESCADA` do handoff da arquitetura diz o degrau
+  combinado). Abstração, configuração ou generalização sem segundo uso é
+  `SUGESTAO`; dependência nova sem justificativa é `BLOQUEIO`.
+
 **Transversal**
 - Segredo em código
 - Nome que não diz o que a coisa faz

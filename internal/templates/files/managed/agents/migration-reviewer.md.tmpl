@@ -38,7 +38,12 @@ os handoffs de um subagente, use `pipeline_handoff_get` (`delivery`: o
    - remoção de coluna segue *expand and contract*: nunca remover o que o
      código em execução ainda lê.
 4. **Reversão:** o `.down.sql` desfaz exatamente o `.up.sql`, sem deixar
-   tabela, índice, sequence ou tipo órfão.
+   tabela, índice, sequence ou tipo órfão. Classifique cada migração:
+   `reversível`, `reversível com perda` (o `.down.sql` recria a estrutura, mas
+   o dado não volta: `DROP COLUMN`, troca de tipo, `UPDATE` em massa) ou
+   `irreversível`. Confira contra o `REVERSIBILIDADE` do `data-model`, quando
+   houver. Com perda ou irreversível sem plano declarado (backup, *expand and
+   contract*, janela) é `STATUS: bloqueado`, mesmo com o `.down.sql` presente.
 5. **Prova no banco:** rodar o sensor de teste (`pipeline_sensors` com
    `names: ["test"]`) e ler o `skipped` e a lista de testes pulados com o
    motivo. Teste de migração ou da camada de banco pulado (por exemplo, sem a
@@ -63,6 +68,7 @@ os handoffs de um subagente, use `pipeline_handoff_get` (`delivery`: o
 ## Saída obrigatória
 
 O bloco de `docs-ai/agents/08-HANDOFF-CONTRACT.md`, com:
+- `REVERSIBILIDADE`: a classe de cada migração e o plano, quando houver.
 - `MIGRATION_CHECK`: idempotência, reversão, análise de locks e o resultado do
   sensor de teste (`skipped` e os pulados da camada de banco).
 - `SCRIPTS_AVALIADOS`: arquivos `.up.sql` e `.down.sql` revisados.

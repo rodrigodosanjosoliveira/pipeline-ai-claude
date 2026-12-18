@@ -1692,3 +1692,57 @@ func TestRequisitosSeguranca(t *testing.T) {
 		}
 	}
 }
+
+// TestEscadaDeDecisao (TD-57): o guardrails escolhe o degrau mais baixo que
+// resolve e registra por que os de cima não serviam; o dev segue a mesma
+// escada; o code-reviewer aponta degrau pulado.
+func TestEscadaDeDecisao(t *testing.T) {
+	d := sampleData()
+	ladder := "não fazer (YAGNI) → reusar o que já existe no repositório → stdlib → dependência que já está no `go.mod` → código novo mínimo"
+	cases := map[string][]string{
+		"architecture-guardrails": {ladder, "ESCADA", "por que os degraus de cima não servem"},
+		"dev-implementation":      {ladder, "ESCADA"},
+		"code-reviewer":           {ladder, "Degrau pulado", "dependência nova sem justificativa é `BLOQUEIO`"},
+	}
+	for agent, wants := range cases {
+		got := renderFlat(t, ".claude/agents/"+agent+".md", d)
+		for _, w := range wants {
+			if !strings.Contains(got, w) {
+				t.Errorf("%s sem %q", agent, w)
+			}
+		}
+	}
+}
+
+// TestReversibilidadeDeMigracao (TD-57): migração classificada como
+// reversível, reversível com perda ou irreversível; as duas últimas exigem
+// plano, e a falta dele bloqueia.
+func TestReversibilidadeDeMigracao(t *testing.T) {
+	d := sampleData()
+	d.Modules = []string{"data-model", "migration-reviewer"}
+	classes := []string{"`reversível`", "`reversível com perda`", "`irreversível`"}
+	cases := map[string][]string{
+		"data-model":         append([]string{"REVERSIBILIDADE", "plano"}, classes...),
+		"migration-reviewer": append([]string{"REVERSIBILIDADE", "sem plano declarado", "`STATUS: bloqueado`", "o dado não volta"}, classes...),
+	}
+	for agent, wants := range cases {
+		got := renderFlat(t, ".claude/agents/"+agent+".md", d)
+		for _, w := range wants {
+			if !strings.Contains(got, w) {
+				t.Errorf("%s sem %q", agent, w)
+			}
+		}
+	}
+}
+
+// TestFluxoSemConfirmacao (TD-57): com STATUS ok, o fluxo segue sem perguntar;
+// para só em bloqueio, PROXIMO: usuário ou no resumo final.
+func TestFluxoSemConfirmacao(t *testing.T) {
+	got := renderFlat(t, ".claude/skills/fluxo/SKILL.md", sampleData())
+	for _, w := range []string{"`STATUS: ok`", "sem pedir confirmação ao usuário", "`PROXIMO: usuário`",
+		"permissão do Claude Code"} {
+		if !strings.Contains(got, w) {
+			t.Errorf("fluxo sem %q", w)
+		}
+	}
+}

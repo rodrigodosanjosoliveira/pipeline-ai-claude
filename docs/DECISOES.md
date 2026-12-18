@@ -698,6 +698,35 @@ pipeline-ai.
 **Limite conhecido:** a qualidade da modelagem é do subagente; o validador não
 confere que os requisitos cubram a superfície.
 
+### TD-57 — Escada de decisão, reversibilidade de migração e fluxo contínuo
+Três regras nos templates; nenhuma checagem nova no binário.
+- **Escada de decisão:** não fazer (YAGNI) → reusar o que já existe no
+  repositório → stdlib → dependência que já está no `go.mod` → código novo
+  mínimo. O `architecture-guardrails` para no primeiro degrau que resolve e
+  grava `ESCADA` com o degrau e por que os de cima não servem; o
+  `dev-implementation` segue a mesma escada em decisão nova; o `code-reviewer`
+  aponta degrau pulado: abstração ou generalização sem segundo uso é
+  `SUGESTAO`, dependência nova sem justificativa é `BLOQUEIO`.
+- **Reversibilidade de migração:** o `data-model` grava `REVERSIBILIDADE` com
+  a classe de cada mudança de esquema (`reversível`, `reversível com perda`,
+  `irreversível`) e o plano das duas últimas (backup, *expand and contract* em
+  duas deliveries, janela com o usuário); sem plano viável, bloqueia para o
+  usuário. O `migration-reviewer` classifica de novo pelo SQL, confere contra
+  o `data-model` e bloqueia com perda ou irreversível sem plano, mesmo com
+  `.down.sql`: o arquivo recria a estrutura, mas o dado não volta.
+- **Fluxo contínuo:** no `/fluxo`, `STATUS: ok` leva direto ao `PROXIMO`, sem
+  confirmação do usuário entre etapas. Para em `STATUS: bloqueado`,
+  `PROXIMO: usuário` e no resumo final. Os pedidos de permissão do Claude Code
+  continuam valendo.
+
+**Motivo:** o guardrails questionava "abstração que a stdlib já cobre", mas
+sem ordem nem registro, e o revisor não tinha contra o que comparar; o
+`migration-reviewer` aprovava `DROP COLUMN` com `.down.sql` que recriava a
+coluna vazia; e a sessão principal pedia confirmação a cada handoff `ok`.
+Origem: D-38 (só a escada), D-25 e D-26 do pipeline-ai.
+**Fora:** o registro de atalhos (`// shortcut:`, `debt`) do D-38 e a seção de
+rollback obrigatória no report do D-25 (checagem no validador).
+
 ## Pontos em aberto
 
 1. Distribuição da camada Claude também como plugin do Claude Code.

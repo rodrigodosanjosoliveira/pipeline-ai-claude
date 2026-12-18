@@ -23,6 +23,18 @@ go install github.com/rodrigodosanjosoliveira/pipeline-ai-claude/cmd/pipeline-cl
   cada requisito contra o diff e os testes em `REQUISITOS_CONFERIDOS`
   (salvaguarda ausente é `ALTO`, sem teste adversarial é `MEDIO`). Chega pelo
   `sync` aos três subagentes, se o projeto não os editou.
+- Escada de decisão contra excesso de engenharia (TD-57): não fazer → reusar
+  → stdlib → dependência já no `go.mod` → código novo mínimo. O
+  `architecture-guardrails` registra o degrau em `ESCADA`, o
+  `dev-implementation` segue a mesma escada e o `code-reviewer` aponta degrau
+  pulado (dependência nova sem justificativa é `BLOQUEIO`).
+- Reversibilidade de migração (TD-57): o `data-model` e o `migration-reviewer`
+  classificam cada mudança de esquema como `reversível`, `reversível com
+  perda` ou `irreversível`; as duas últimas exigem plano (backup, *expand and
+  contract*, janela), e a falta dele bloqueia, mesmo com `.down.sql`.
+- `/fluxo` (TD-57): com `STATUS: ok`, segue para o `PROXIMO` sem pedir
+  confirmação ao usuário; para só em `STATUS: bloqueado`, `PROXIMO: usuário` e
+  no resumo final.
 
 ## [v1.5.0] - 2026-12-17
 
