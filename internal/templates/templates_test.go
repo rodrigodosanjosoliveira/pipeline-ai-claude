@@ -1776,3 +1776,87 @@ func TestResolverPR(t *testing.T) {
 		}
 	}
 }
+
+// TestAgentModels (TD-59): agent_models grava model: no front matter do
+// subagente, logo antes do fechamento; subagente sem entrada fica como sem a
+// config, e o resto do arquivo não muda.
+func TestAgentModels(t *testing.T) {
+	const reviewer = ".claude/agents/code-reviewer.md"
+	base := Data{Modules: allModules()}
+	plain := render(t, reviewer, base)
+
+	d := base
+	d.AgentModels = map[string]string{"code-reviewer": "claude-opus-5-5", "git-delivery": "haiku", "data-model": "inherit"}
+	got := render(t, reviewer, d)
+	fm := frontMatter(t, reviewer, got)
+	if fm["model"] != "claude-opus-5-5" {
+		t.Errorf("model = %q, esperado claude-opus-5-5", fm["model"])
+	}
+	if want := strings.Replace(plain, "\n---\n", "\nmodel: claude-opus-5-5\n---\n", 1); got != want {
+		t.Errorf("model: fora do lugar ou resto do arquivo mudou:\n%s", got)
+	}
+	if fm := frontMatter(t, "git-delivery", render(t, ".claude/agents/git-delivery.md", d)); fm["model"] != "haiku" {
+		t.Errorf("git-delivery: model = %q, esperado haiku", fm["model"])
+	}
+	if fm := frontMatter(t, "data-model", render(t, ".claude/agents/data-model.md", d)); fm["model"] != "inherit" {
+		t.Errorf("data-model: model = %q, esperado inherit", fm["model"])
+	}
+	if out := render(t, ".claude/agents/test-writer.md", d); out != render(t, ".claude/agents/test-writer.md", base) {
+		t.Error("test-writer sem entrada em agent_models mudou")
+	}
+	for _, p := range []string{".claude/skills/fluxo/SKILL.md", ".githooks/pre-push"} {
+		if render(t, p, d) != render(t, p, base) {
+			t.Errorf("%s mudou com agent_models", p)
+		}
+	}
+	empty := base
+	empty.AgentModels = map[string]string{}
+	if render(t, reviewer, empty) != plain {
+		t.Error("agent_models vazio mudou o subagente")
+	}
+
+	bad := []struct {
+		name   string
+		models map[string]string
+		want   string
+	}{
+		{"subagente desconhecido", map[string]string{"revisor": "opus"}, `subagente "revisor"`},
+		{"módulo desligado", map[string]string{"data-model": "opus"}, `subagente "data-model"`},
+		{"modelo vazio", map[string]string{"code-reviewer": ""}, `modelo "" inválido`},
+		{"modelo com quebra de linha", map[string]string{"code-reviewer": "opus\ntools: Bash"}, "inválido"},
+		{"modelo com comentário", map[string]string{"code-reviewer": "opus#x"}, "inválido"},
+	}
+	for _, tc := range bad {
+		t.Run(tc.name, func(t *testing.T) {
+			d := Data{AgentModels: tc.models}
+			if tc.name != "módulo desligado" {
+				d.Modules = allModules()
+			}
+			_, err := Render(findFile(t, reviewer), d)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("Render = %v, esperado erro com %q", err, tc.want)
+			}
+		})
+	}
+}
+
+// TestCoreAgentsMatchConfig: a config valida agent_models contra
+// config.CoreAgents e config.Modules; o catálogo precisa ter exatamente esses
+// subagentes (TD-59).
+func TestCoreAgentsMatchConfig(t *testing.T) {
+	var got []string
+	for _, f := range Catalog() {
+		if name, ok := agentName(f.Path); ok {
+			got = append(got, name)
+		}
+	}
+	want := append(slices.Clone(config.CoreAgents), allModules()...)
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("subagentes do catálogo %v, config conhece %v", got, want)
+	}
+	if !slices.Equal(slices.Sorted(slices.Values(config.CoreAgents)), slices.Sorted(slices.Values(testCoreAgents))) {
+		t.Errorf("config.CoreAgents %v diferente do núcleo %v (TD-26)", config.CoreAgents, testCoreAgents)
+	}
+}

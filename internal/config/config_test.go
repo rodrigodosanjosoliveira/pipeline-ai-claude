@@ -17,6 +17,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode"
 )
 
 func writeConfig(t *testing.T, dir, body string) string {
@@ -682,6 +683,81 @@ func TestLoadValidacao(t *testing.T) {
 			body:    bodyWith(t, map[string]any{"handoff_contract": "sim"}),
 			wantErr: "handoff_contract",
 		},
+		// agent_models (TD-59): subagente gerenciado → modelo.
+		{
+			name: "agent_models com apelido, inherit e ID completo",
+			body: bodyWith(t, map[string]any{"agent_models": map[string]any{
+				"git-delivery": "haiku", "code-reviewer": "opus", "dev-implementation": "inherit",
+				"test-writer": "claude-sonnet-5-5", "docs-update": "fable", "pm-triage": "sonnet",
+			}}),
+		},
+		{
+			name: "agent_models com ID de provedor e janela de contexto",
+			body: bodyWith(t, map[string]any{"agent_models": map[string]any{
+				"security-review": "us.anthropic.claude-opus-5-5-v1:0", "qa-validation": "claude-opus-5-5[1m]",
+			}}),
+		},
+		{
+			name: "agent_models de módulo ligado",
+			body: bodyWith(t, map[string]any{
+				"enabled_modules": []any{"data-model"},
+				"agent_models":    map[string]any{"data-model": "opus"},
+			}),
+		},
+		{
+			name:    "agent_models de módulo desligado",
+			body:    bodyWith(t, map[string]any{"agent_models": map[string]any{"data-model": "opus"}}),
+			wantErr: `agent_models: subagente "data-model" é do módulo que não está em enabled_modules`,
+		},
+		{
+			name:    "agent_models de subagente desconhecido",
+			body:    bodyWith(t, map[string]any{"agent_models": map[string]any{"revisor": "opus"}}),
+			wantErr: `agent_models: subagente "revisor" não é gerenciado pelo toolkit`,
+		},
+		{
+			name:    "agent_models com chave inválida",
+			body:    bodyWith(t, map[string]any{"agent_models": map[string]any{"Code-Reviewer": "opus"}}),
+			wantErr: `agent_models: subagente "Code-Reviewer" inválido`,
+		},
+		{
+			name:    "agent_models com modelo vazio",
+			body:    bodyWith(t, map[string]any{"agent_models": map[string]any{"code-reviewer": ""}}),
+			wantErr: `agent_models["code-reviewer"]: modelo "" inválido`,
+		},
+		{
+			name:    "agent_models com quebra de linha no modelo",
+			body:    bodyWith(t, map[string]any{"agent_models": map[string]any{"code-reviewer": "opus\ntools: Bash"}}),
+			wantErr: `agent_models["code-reviewer"]: modelo`,
+		},
+		{
+			name:    "agent_models com espaço no modelo",
+			body:    bodyWith(t, map[string]any{"agent_models": map[string]any{"code-reviewer": "opus # barato"}}),
+			wantErr: `agent_models["code-reviewer"]: modelo`,
+		},
+		{
+			name:    "agent_models com modelo terminado em dois-pontos",
+			body:    bodyWith(t, map[string]any{"agent_models": map[string]any{"code-reviewer": "opus:"}}),
+			wantErr: `agent_models["code-reviewer"]: modelo "opus:" inválido`,
+		},
+		{
+			name: "agent_models com uma letra",
+			body: bodyWith(t, map[string]any{"agent_models": map[string]any{"code-reviewer": "x"}}),
+		},
+		{
+			name:    "agent_models com modelo em maiúscula",
+			body:    bodyWith(t, map[string]any{"agent_models": map[string]any{"code-reviewer": "Opus"}}),
+			wantErr: `agent_models["code-reviewer"]: modelo "Opus" inválido`,
+		},
+		{
+			name:    "agent_models com modelo longo demais",
+			body:    bodyWith(t, map[string]any{"agent_models": map[string]any{"code-reviewer": "claude-" + strings.Repeat("a", 200)}}),
+			wantErr: `agent_models["code-reviewer"]: modelo`,
+		},
+		{
+			name:    "agent_models de tipo errado",
+			body:    bodyWith(t, map[string]any{"agent_models": []any{"opus"}}),
+			wantErr: "agent_models",
+		},
 		{
 			name: "sensor com skips sem format",
 			body: bodyWith(t, map[string]any{"sensors": []any{
@@ -1329,6 +1405,8 @@ func FuzzDecode(f *testing.F) {
 	f.Add([]byte(`null`))
 	f.Add([]byte(`{"protected_paths":["../x"]}`))
 	f.Add([]byte(`{"delivery_id_pattern":"^a|b$"}`))
+	f.Add([]byte(`{"version":1,"project_type":"api","database":"postgres","git_provider":"github",` +
+		`"protected_paths":["internal/"],"agent_models":{"git-delivery":"haiku","code-reviewer":"claude-opus-5-5"}}`))
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 		c1, err1 := decode(data)
@@ -1360,6 +1438,17 @@ func FuzzDecode(f *testing.F) {
 		for _, n := range c1.NoAgentPaths {
 			if !c1.IsProtected(strings.TrimSuffix(n, "/")) {
 				t.Fatalf("no_agent_paths %q fora de protected_paths", n)
+			}
+		}
+		// TD-59: o modelo vai para o frontmatter YAML do subagente; nada que
+		// abra outra linha, comentário ou valor composto passa.
+		for agent, model := range c1.AgentModels {
+			if !slices.Contains(CoreAgents, agent) && !c1.IsModuleEnabled(agent) {
+				t.Fatalf("agent_models aceitou subagente %q fora do projeto", agent)
+			}
+			if model == "" || strings.ContainsFunc(model, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) ||
+				strings.ContainsAny(model, "#'\"{},&*!|>%@`") || strings.HasSuffix(model, ":") {
+				t.Fatalf("agent_models[%q] aceitou %q", agent, model)
 			}
 		}
 	})

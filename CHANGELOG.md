@@ -23,6 +23,12 @@ go install github.com/rodrigodosanjosoliveira/pipeline-ai-claude/cmd/pipeline-cl
   PR/MR já aberto. Respostas no PR/MR só com confirmação do usuário; sem force
   push nem merge. Chega pelo `sync`. Contrato: um arquivo novo em
   `testdata/contract/managed.txt`.
+- Campo opcional `agent_models` na config (TD-59): subagente gerenciado →
+  modelo (`sonnet`, `opus`, `haiku`, `fable`, `inherit` ou ID completo). O
+  `sync` e o `adopt` gravam `model:` no front matter do subagente; o que o
+  projeto editou não é tocado. Chave fora dos subagentes do projeto (inclusive
+  de módulo desligado) ou valor fora do formato reprova a config. Contrato:
+  campo novo em `testdata/contract/config.txt`.
 
 ### Alterado
 

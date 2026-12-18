@@ -5,7 +5,8 @@
 // substituição de texto (TD-22); campo vazio não vira chave, então template que usa campo ausente
 // falha; valores validados antes de renderizar (TD-17); destino com o nome do
 // projeto renderizado e conferido como caminho relativo limpo (TD-17); camada
-// do Claude Code no lugar de .agents/ (TD-26).
+// do Claude Code no lugar de .agents/ (TD-26); model: do subagente gravado
+// pelo agent_models da config (TD-59).
 
 // Package templates embute os arquivos que o toolkit gera num projeto e
 // declara cada um num catálogo: destino, classe (gerenciado ou do projeto,
@@ -16,8 +17,8 @@
 // ExpectedFor(Project, módulos, provedor) e Expected(Managed, módulos); sync só
 // re-renderiza Expected(Managed, módulos). O CI do projeto é o único arquivo
 // condicionado ao provedor (TD-07). Arquivo gerenciado não depende de nome, módulo
-// Go, resumo, provedor nem versão do projeto, só de enabled_modules, para o
-// sync conseguir re-renderizá-lo só com a configuração.
+// Go, resumo, provedor nem versão do projeto, só de enabled_modules e
+// agent_models, para o sync conseguir re-renderizá-lo só com a configuração.
 package templates
 
 import (
@@ -27,6 +28,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -78,6 +80,10 @@ type Data struct {
 	// Modules são os módulos de enabled_modules, sem repetição; a ordem não
 	// importa (a renderização ordena).
 	Modules []string
+	// AgentModels liga subagente a modelo, como agent_models da config: o
+	// subagente com entrada ganha model: no front matter (TD-59). A chave
+	// precisa ser subagente do núcleo ou de um módulo de Modules.
+	AgentModels map[string]string
 }
 
 // File é uma entrada do catálogo.
@@ -123,13 +129,6 @@ const (
 	modeExec = 0o755
 )
 
-// coreAgents são os subagentes do núcleo (TD-26).
-var coreAgents = []string{
-	"architecture-guardrails", "code-reviewer", "dev-implementation", "docs-update",
-	"git-delivery", "pm-triage", "qa-validation", "security-review",
-	"supply-chain-review", "test-writer",
-}
-
 // skills são as skills de fluxo (TD-26).
 var skills = []string{"fluxo", "nova-delivery", "resolver-pr", "validar"}
 
@@ -164,7 +163,7 @@ var catalog = buildCatalog()
 
 func buildCatalog() []entry {
 	var c []entry
-	for _, a := range coreAgents {
+	for _, a := range config.CoreAgents {
 		c = append(c, entry{File{Path: ".claude/agents/" + a + ".md", Class: Managed, Mode: modeFile}, "managed/agents/" + a + ".md.tmpl"})
 	}
 	for m := range config.Modules {
@@ -250,7 +249,43 @@ func Render(f File, d Data) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("templates: %s: %w", f.Path, err)
 	}
+	if agent, ok := agentOf(f.Path); ok {
+		if m, ok := d.AgentModels[agent]; ok {
+			if out, err = withModel(out, m); err != nil {
+				return nil, fmt.Errorf("templates: %s: %w", f.Path, err)
+			}
+		}
+	}
 	return out, nil
+}
+
+// agentOf devolve o subagente de um caminho .claude/agents/<nome>.md.
+func agentOf(p string) (string, bool) {
+	name, ok := strings.CutPrefix(p, ".claude/agents/")
+	if !ok || strings.Contains(name, "/") {
+		return "", false
+	}
+	return strings.CutSuffix(name, ".md")
+}
+
+// withModel põe "model: m" como última linha do front matter de content
+// (TD-59). Front matter ausente, sem fechamento ou já com model: é erro: o
+// template mudou de um jeito que a inserção não prevê.
+func withModel(content []byte, m string) ([]byte, error) {
+	const open, closing = "---\n", "\n---\n"
+	s := string(content)
+	if !strings.HasPrefix(s, open) {
+		return nil, errors.New("front matter ausente para gravar model:")
+	}
+	end := strings.Index(s[len(open)-1:], closing)
+	if end < 0 {
+		return nil, errors.New("front matter sem fechamento para gravar model:")
+	}
+	end += len(open) - 1
+	if strings.Contains(s[:end+1], "\nmodel:") {
+		return nil, errors.New("front matter já tem model:")
+	}
+	return []byte(s[:end] + "\nmodel: " + m + s[end:]), nil
 }
 
 // DestPath devolve o destino de f relativo à raiz do projeto, com "/":
@@ -358,6 +393,15 @@ func (d Data) vars() (map[string]any, error) {
 		mods = []string{}
 	}
 	v["Modules"] = mods
+	agents := slices.Sorted(maps.Keys(d.AgentModels))
+	for _, a := range agents {
+		if !slices.Contains(config.CoreAgents, a) && !slices.Contains(mods, a) {
+			return nil, fmt.Errorf("templates: agent_models: subagente %q não é do núcleo nem de módulo ligado", a)
+		}
+		if m := d.AgentModels[a]; !config.ValidModel(m) {
+			return nil, fmt.Errorf("templates: agent_models[%q]: modelo %q inválido", a, m)
+		}
+	}
 	return v, nil
 }
 

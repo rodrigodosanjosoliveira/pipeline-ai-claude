@@ -47,7 +47,8 @@ const (
 	Nada Action = "nada"
 	// Criar: esperado, fora do lock e ausente no disco.
 	Criar Action = "criar"
-	// Atualizar: no lock, intacto, e o template mudou.
+	// Atualizar: no lock, intacto, e o conteúdo esperado mudou (template ou
+	// agent_models, TD-59).
 	Atualizar Action = "atualizar"
 	// Recriar: no lock e ausente no disco (restaura um editado).
 	Recriar Action = "recriar"
@@ -119,7 +120,7 @@ func Plan(root string, cfg *config.Config, lock *manifest.Lock) ([]Item, error) 
 		if err := checkPath(f.Path); err != nil {
 			return nil, fmt.Errorf("sync: catálogo: %w", err)
 		}
-		content, err := templates.Render(f, templates.Data{Modules: modules})
+		content, err := templates.Render(f, templates.Data{Modules: modules, AgentModels: cfg.AgentModels})
 		if err != nil {
 			return nil, fmt.Errorf("sync: %w", err)
 		}
@@ -190,7 +191,7 @@ func classify(root string, it Item, lock *manifest.Lock) (Action, string, error)
 	case !it.expected:
 		return Apagar, "fora do catálogo (template removido ou módulo desligado)", nil
 	case manifest.Hash(it.content) != lockHash:
-		return Atualizar, "template mudou", nil
+		return Atualizar, "template ou agent_models mudou", nil
 	}
 	return Nada, "", nil
 }

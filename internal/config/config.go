@@ -6,7 +6,8 @@
 // e nomes; erro de acesso no Find não vira "não encontrado" (TD-08); módulo
 // repetido em enabled_modules recusado (TD-28); report_schema.flag_front (TD-30);
 // report_writers (TD-35); sensors[].timeout e sensors[].on_demand (TD-47);
-// project_type monorepo e database document|none (TD-51).
+// project_type monorepo e database document|none (TD-51); agent_models e
+// CoreAgents (TD-59).
 
 // Package config carrega a configuração do toolkit a partir do arquivo
 // .pipeline-claude.json na raiz do projeto.
@@ -51,6 +52,29 @@ var Modules = map[string]bool{
 	"agent-auditor":      true,
 	"context-loader":     true,
 	"tenant-isolation":   true,
+}
+
+// CoreAgents são os subagentes do núcleo, gerenciados pelo toolkit em todo
+// projeto (TD-26). Com os de Modules, são os únicos aceitos em agent_models.
+var CoreAgents = []string{
+	"architecture-guardrails", "code-reviewer", "dev-implementation", "docs-update",
+	"git-delivery", "pm-triage", "qa-validation", "security-review",
+	"supply-chain-review", "test-writer",
+}
+
+// MaxModelLen é o tamanho máximo de um modelo em agent_models.
+const MaxModelLen = 128
+
+// modelRe é o formato de um modelo em agent_models: apelido (sonnet, opus,
+// haiku, fable, inherit) ou ID completo, com sufixo [1m] opcional. Sem espaço,
+// "#", aspas nem chaves, e terminado em letra ou dígito ("x:" no fim da linha
+// seria um mapeamento): o valor vai cru para o front matter YAML do subagente
+// (TD-59).
+var modelRe = regexp.MustCompile(`^[a-z0-9]([a-z0-9._:/-]*[a-z0-9])?(\[1m\])?$`)
+
+// ValidModel diz se m pode ir para o campo model: de um subagente (TD-59).
+func ValidModel(m string) bool {
+	return len(m) <= MaxModelLen && modelRe.MatchString(m)
 }
 
 // Config é o conteúdo de .pipeline-claude.json.
@@ -156,6 +180,12 @@ type Config struct {
 	// handoff fora do contrato: campo ausente, STATUS ou sinal com valor
 	// inválido, DELIVERY_ID ou AGENT de outro (TD-55). Ausente é false.
 	HandoffContract bool `json:"handoff_contract"`
+
+	// AgentModels liga subagente gerenciado (CoreAgents ou módulo de
+	// enabled_modules) ao modelo gravado no campo model: do front matter pelo
+	// sync (TD-59). Ausente, nenhum subagente ganha model: e todos seguem a
+	// ordem padrão do Claude Code.
+	AgentModels map[string]string `json:"agent_models"`
 
 	// root é a raiz do projeto, preenchida no carregamento.
 	root string
@@ -499,6 +529,10 @@ func (c *Config) normalize() error {
 		seenModule[m] = true
 	}
 
+	if err := c.validateAgentModels(); err != nil {
+		return err
+	}
+
 	if c.ReportSchema == nil {
 		s := DefaultReportSchema()
 		c.ReportSchema = &s
@@ -537,6 +571,31 @@ func (c *Config) normalize() error {
 			if err != nil || d <= 0 || d > MaxSensorTimeout {
 				return fmt.Errorf("sensors[%d] %q: timeout %q inválido (duração positiva até %s, ex.: \"90s\", \"40m\")", i, s.Name, s.Timeout, MaxSensorTimeout)
 			}
+		}
+	}
+	return nil
+}
+
+// validateAgentModels confere agent_models (TD-59): chave é subagente que o
+// toolkit gerencia neste projeto; valor é modelo que cabe numa linha de YAML.
+// Erros em ordem de chave, para a mensagem ser determinística.
+func (c *Config) validateAgentModels() error {
+	agents := make([]string, 0, len(c.AgentModels))
+	for a := range c.AgentModels {
+		agents = append(agents, a)
+	}
+	sort.Strings(agents)
+	for _, a := range agents {
+		switch {
+		case !nameRe.MatchString(a):
+			return fmt.Errorf("agent_models: subagente %q inválido (formato ^[a-z][a-z0-9-]*$)", a)
+		case Modules[a] && !c.IsModuleEnabled(a):
+			return fmt.Errorf("agent_models: subagente %q é do módulo que não está em enabled_modules; ligue o módulo ou tire a entrada", a)
+		case !Modules[a] && !slices.Contains(CoreAgents, a):
+			return fmt.Errorf("agent_models: subagente %q não é gerenciado pelo toolkit; o model: de subagente próprio fica no arquivo dele", a)
+		}
+		if m := c.AgentModels[a]; !ValidModel(m) {
+			return fmt.Errorf("agent_models[%q]: modelo %q inválido: use sonnet, opus, haiku, fable, inherit ou um ID completo, como \"claude-opus-5-5\" (até %d caracteres, sem espaço)", a, m, MaxModelLen)
 		}
 	}
 	return nil
