@@ -51,8 +51,11 @@ demanda.
    arquivo com `Read` ou `pipeline_handoff_get`. Siga o `PROXIMO`, desde que
    respeite a ordem acima. A sessão principal não escreve nem reescreve handoff:
    o que não estiver no arquivo, peça ao subagente que o gravou.
-4. `STATUS: bloqueado` interrompe: leve o `MOTIVO` ao subagente indicado em
-   `PROXIMO` ou ao usuário, se for decisão humana.
+4. Com `STATUS: ok`, chame o `PROXIMO` em seguida, sem pedir confirmação ao
+   usuário entre etapas. O fluxo para só em três casos: `STATUS: bloqueado`
+   (leve o `MOTIVO` ao subagente indicado em `PROXIMO`), `PROXIMO: usuário`
+   (decisão humana: mostre o `MOTIVO` e espere) e o resumo final. Isso não
+   muda os pedidos de permissão do Claude Code, que continuam valendo.
 5. `security-review` roda uma vez, depois do `code-reviewer`, quando o sinal ou
    o diff exigir. Achado de revisor segue o ciclo de correção abaixo; revisor
    não corrige.

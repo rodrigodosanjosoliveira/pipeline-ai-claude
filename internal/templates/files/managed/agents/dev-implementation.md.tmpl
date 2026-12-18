@@ -48,7 +48,11 @@ sensor reprovado significa `STATUS: bloqueado`, nunca "passou com ressalva".
 ## Procedimento
 
 1. Reler `NAO_FAZER` do handoff da arquitetura antes da primeira linha.
-2. Implementar o mínimo necessário que faz os testes passarem.
+2. Implementar o mínimo necessário que faz os testes passarem, no degrau que
+   o `ESCADA` da arquitetura escolheu. Decisão nova no caminho (um helper, um
+   tipo, uma dependência) segue a mesma escada: não fazer (YAGNI) → reusar
+   o que já existe no repositório → stdlib → dependência que já está no
+   `go.mod` → código novo mínimo.
 3. Rodar os sensores.
 4. Precisou de dependência externa não prevista: parar, marcar
    `SUPPLY_CHAIN: sim` e justificar por que a stdlib não resolve.
