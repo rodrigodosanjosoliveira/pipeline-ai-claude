@@ -13,13 +13,31 @@ go install github.com/rodrigodosanjosoliveira/pipeline-ai-claude/cmd/pipeline-cl
 
 ## [Não lançado]
 
-Projeto existente: troque à mão, no `.claude/settings.json`, o comando do hook do
-`PreToolUse` por
-`"\"${CLAUDE_PROJECT_DIR}\"/bin/pipeline-claude hook || exit 2"` (o arquivo é do
-projeto, o `sync` não o toca) e, se usar worktrees do Claude Code, crie
-`.worktreeinclude` com `/bin/pipeline-claude*`. Para a recusa de handoff fora do
-contrato, acrescente `"handoff_contract": true` à config e a regra 6 ao
-`docs-ai/agents/08-HANDOFF-CONTRACT.md` (os dois são do projeto).
+## [v1.5.0] - 2026-12-17
+
+Fecha falsos verdes (TD-52 a TD-55): o hook sem binário deixava a edição
+passar, o pre-push desligado não era avisado, o sensor de teste aprovava sem
+teste nenhum e o handoff fora do contrato era gravado sem conferência. Só
+acréscimo ao contrato da v1 (TD-37). Plano em
+[`docs/prompts/v1-5-falsos-verdes.md`](docs/prompts/v1-5-falsos-verdes.md).
+
+Projeto existente, para atualizar: fixe `PIPELINE_CLAUDE_VERSION := v1.5.0` no
+`Makefile`, rode `make tools` e `bin/pipeline-claude sync`. Depois, à mão, nos
+arquivos que são do projeto (o `sync` não os toca):
+
+1. No `.claude/settings.json`, troque o comando do hook do `PreToolUse` por
+   `"\"${CLAUDE_PROJECT_DIR}\"/bin/pipeline-claude hook || exit 2"`. O `doctor`
+   avisa enquanto estiver na forma antiga.
+2. Se usar worktrees do Claude Code, crie `.worktreeinclude` com
+   `/bin/pipeline-claude*`.
+3. Para a recusa de handoff fora do contrato, acrescente
+   `"handoff_contract": true` à config e a regra 6 ao
+   `docs-ai/agents/08-HANDOFF-CONTRACT.md`.
+4. Em cada clone, `git config core.hooksPath .githooks`; o `doctor` avisa se
+   faltar.
+
+**Muda o resultado:** sensor `go-test-json` sem nenhum teste executado passa a
+reprovar.
 
 ### Adicionado
 
@@ -572,7 +590,8 @@ Primeira versão instalável (Fases 0 a 3).
 - Revisores gerados só leitura: diff e sensores chegam pelo MCP (TD-29).
 - `enabled_modules` recusa módulo repetido (TD-28).
 
-[Não lançado]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.4.0...HEAD
+[Não lançado]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.5.0...HEAD
+[v1.5.0]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.4.0...v1.5.0
 [v1.4.0]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.3.0...v1.4.0
 [v1.3.0]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.2.1...v1.3.0
 [v1.2.1]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.2.0...v1.2.1
