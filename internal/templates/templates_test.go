@@ -1667,3 +1667,28 @@ func TestConfigGeradaLigaHandoffContract(t *testing.T) {
 		t.Error("config gerada sem \"handoff_contract\": true")
 	}
 }
+
+// TestRequisitosSeguranca (TD-56): com SECURITY: sim, o architecture-guardrails
+// escreve REQUISITOS_SEGURANCA numerados, cada um com o teste adversarial que o
+// prova; o test-writer escreve esse teste e mapeia requisito para teste; o
+// security-review confere cada requisito contra o diff e os testes.
+func TestRequisitosSeguranca(t *testing.T) {
+	d := sampleData()
+	cases := map[string][]string{
+		"architecture-guardrails": {"REQUISITOS_SEGURANCA", "SECURITY: sim", "modelagem de ameaças",
+			"R1.", "teste adversarial", "security_surface_paths", "antes de `CONFIRMADO`"},
+		"test-writer": {"REQUISITOS_SEGURANCA", "teste adversarial", "Requisitos: R1 → ",
+			"Requisito sem teste"},
+		"security-review": {"REQUISITOS_SEGURANCA", "agent`: `architecture-guardrails`",
+			"REQUISITOS_CONFERIDOS", "salvaguarda ausente", "`ALTO`", "sem teste adversarial", "`MEDIO`",
+			"requisitos ausentes"},
+	}
+	for agent, wants := range cases {
+		got := renderFlat(t, ".claude/agents/"+agent+".md", d)
+		for _, w := range wants {
+			if !strings.Contains(got, w) {
+				t.Errorf("%s sem %q", agent, w)
+			}
+		}
+	}
+}

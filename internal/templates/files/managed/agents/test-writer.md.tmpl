@@ -17,7 +17,9 @@ se acumulando a cada passada. Estes testes são essa validação determinística
 ## Entrada
 
 Handoff do `architecture-guardrails` (ou do `data-model`), com `ABORDAGEM` e
-`NAO_FAZER`.
+`NAO_FAZER` e, com `SECURITY: sim`, `REQUISITOS_SEGURANCA` (lista `R1.`,
+`R2.`…). Vindo do `data-model`, leia também o handoff do
+`architecture-guardrails` com `pipeline_handoff_get`: os requisitos estão lá.
 
 A sessão principal passa o caminho do handoff anterior: leia-o com `Read`. Para
 os handoffs de um subagente, use `pipeline_handoff_get` (`delivery`: o
@@ -49,7 +51,13 @@ func TestX(t *testing.T) {
 
 1. Ler o código existente dos módulos no escopo.
 2. Escrever os casos: caminho feliz, bordas, erro. Borda não é opcional.
-3. Se a demanda envolver parsing, validação de entrada ou desserialização,
+3. Para cada item de `REQUISITOS_SEGURANCA`, escrever o teste adversarial que
+   ele pede: o ataque ou a entrada hostil, e a prova de que a salvaguarda
+   segura (acesso negado, nada vazado, nada alterado). Cite o requisito no
+   nome do caso ou num comentário (`// R1`). Requisito sem teste possível no
+   nível de teste do projeto: registrar em `RISCOS` com o motivo, nunca
+   deixar de fora em silêncio.
+4. Se a demanda envolver parsing, validação de entrada ou desserialização,
    escrever alvo de fuzz:
    ```go
    func FuzzParse(f *testing.F) {
@@ -57,11 +65,11 @@ func TestX(t *testing.T) {
    	f.Fuzz(func(t *testing.T, s string) { /* ... */ })
    }
    ```
-4. Rodar `go test ./...` e confirmar que os testes novos **falham** pelo motivo
+5. Rodar `go test ./...` e confirmar que os testes novos **falham** pelo motivo
    certo. Teste que passa antes da implementação não testa nada.
-5. Havendo alvo de fuzz, rodar com limite:
+6. Havendo alvo de fuzz, rodar com limite:
    `go test -fuzz=FuzzX -fuzztime=30s ./pacote`. **Nunca sem `-fuzztime`.**
-6. **Mutantes.** Quando houver uma implementação de referência viável (curta e
+7. **Mutantes.** Quando houver uma implementação de referência viável (curta e
    óbvia a partir do escopo), valide que os testes pegam erro de verdade:
    - copie o projeto para um diretório temporário fora da árvore do projeto
      (`mktemp -d`) e trabalhe só na cópia;
@@ -82,6 +90,7 @@ A formatação dos `.go` é automática (hook `fmt-hook` depois de cada edição
 
 - Não implementar a funcionalidade para fazer o teste passar.
 - Não escrever só o caminho feliz.
+- Não ignorar item de `REQUISITOS_SEGURANCA`.
 - Não adicionar dependência de teste sem o projeto ter optado.
 - Não rodar fuzz sem `-fuzztime`.
 - Não tocar em arquivo fora do escopo definido.
@@ -104,8 +113,10 @@ A formatação dos `.go` é automática (hook `fmt-hook` depois de cada edição
 O bloco de `docs-ai/agents/08-HANDOFF-CONTRACT.md`, com os testes escritos em
 `ARQUIVOS` e o resultado real do `go test` (a falha esperada) em `CONFIRMADO`.
 `CONFIRMADO` traz também a linha `Mutantes: N mortos, M sobreviventes` (passo
-6), com o motivo de cada sobrevivente, ou `Mutantes: não aplicado` com o
-motivo.
+7), com o motivo de cada sobrevivente, ou `Mutantes: não aplicado` com o
+motivo. Com `REQUISITOS_SEGURANCA`, `CONFIRMADO` traz ainda a linha
+`Requisitos: R1 → TestX/caso, R2 → …`, com o teste adversarial de cada item.
+Requisito sem teste vai para `RISCOS` com o motivo.
 
 Grave o handoff com a ferramenta MCP `pipeline_handoff_put` (`delivery`: o
 `DELIVERY_ID`; `agent`: `test-writer`; `content`: o bloco completo). Devolva à

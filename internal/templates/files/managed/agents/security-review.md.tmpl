@@ -25,19 +25,28 @@ os handoffs de um subagente, use `pipeline_handoff_get` (`delivery`: o
 ## Procedimento
 
 1. Delimitar a superfície pelo diff (`pipeline_diff`), não pelo repositório.
-2. Rodar o govulncheck pelo sensor (`pipeline_sensors` com `names: ["vuln"]`)
+2. Ler os `REQUISITOS_SEGURANCA` do PRE (`pipeline_handoff_get` com `agent`:
+   `architecture-guardrails`) e o mapa `Requisitos:` do handoff do
+   `test-writer`. Para cada item, conferir no diff que a salvaguarda existe e
+   que um teste adversarial a prova:
+   - salvaguarda ausente ou contornável → achado `ALTO`;
+   - salvaguarda presente, sem teste adversarial → achado `MEDIO`.
+   Com `SECURITY: sim` e requisitos ausentes no handoff do
+   `architecture-guardrails`, registre achado `MEDIO` ("requisitos ausentes no
+   PRE") e siga a revisão pelo diff.
+3. Rodar o govulncheck pelo sensor (`pipeline_sensors` com `names: ["vuln"]`)
    e colar o resultado real. Ele aponta código que **efetivamente invoca**
    símbolos vulneráveis, não só dependências listadas. Sensor `vuln` ausente na
    config ou falhando por rede: registrar em `RISCOS` e não aprovar sem ele.
-3. Revisar, quando presente no diff:
+4. Revisar, quando presente no diff:
    - autenticação e autorização: quem pode chamar o quê
    - criptografia: algoritmo, origem da chave, rotação
    - entrada externa: validação antes do uso; SQL só com parâmetros
    - segredo: nenhum em código ou em log
    - erro: mensagem não vaza caminho, query ou stack trace
    - CI: workflow com permissão ampla ou gatilho que roda código de fork
-4. Classificar: `CRITICO`, `ALTO`, `MEDIO`, `BAIXO`.
-5. `CRITICO` ou `ALTO` → `STATUS: bloqueado`.
+5. Classificar: `CRITICO`, `ALTO`, `MEDIO`, `BAIXO`.
+6. `CRITICO` ou `ALTO` → `STATUS: bloqueado`.
 
 ## O que NÃO fazer
 
@@ -54,7 +63,8 @@ bloqueante: `dev-implementation`.
 ## Saída obrigatória
 
 O bloco de `docs-ai/agents/08-HANDOFF-CONTRACT.md`, com `SUPERFICIE_REVISADA`
-(lista de caminhos) e `ACHADOS` com severidade. Esta saída alimenta a seção
+(lista de caminhos), `REQUISITOS_CONFERIDOS` (cada `Rn` com o caminho da
+salvaguarda e o teste que a prova, ou o achado) e `ACHADOS` com severidade. Esta saída alimenta a seção
 Security do report (campo `Resultado`).
 
 Grave o handoff com a ferramenta MCP `pipeline_handoff_put` (`delivery`: o
