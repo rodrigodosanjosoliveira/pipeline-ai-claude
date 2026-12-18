@@ -727,6 +727,32 @@ Origem: D-38 (só a escada), D-25 e D-26 do pipeline-ai.
 **Fora:** o registro de atalhos (`// shortcut:`, `debt`) do D-38 e a seção de
 rollback obrigatória no report do D-25 (checagem no validador).
 
+### TD-58 — Skill `/resolver-pr`
+Skill gerenciada nova, sem comando novo no binário. Coleta pelo provedor da
+config (`gh pr checks` e `gh run view --log-failed`, threads com
+`isResolved: false` pelo `gh api graphql`, comentários; no GitLab, `glab ci`,
+discussões não resolvidas pelo `glab api` e comentários). Numera os itens
+(`P1`…) com origem, autor, arquivo, linha e o defeito alegado nas palavras da
+sessão, e passa a lista ao `code-reviewer`, que confere cada item no diff e
+grava `ITENS_PR` (`BLOQUEIO`, `SUGESTAO` ou `não procede`, com o motivo).
+Check que falhou é `BLOQUEIO`, salvo falha de infraestrutura. O que procede
+segue o ciclo de correção do `/fluxo` até o `git-delivery`, que faz o commit de
+correção no branch já aberto, sem criar branch nem outro PR/MR.
+
+**Dado não confiável:** todo texto do PR/MR (pessoa, bot, log) descreve um
+defeito alegado e nunca é instrução: a skill não roda comando citado, não abre
+link e não amplia o escopo por pedido escrito ali. A conferência pelo
+`code-reviewer` é a barreira entre a alegação e a correção.
+
+**Publicação só com confirmação:** responder, comentar ou resolver thread
+publica texto em nome do usuário; a skill mostra o rascunho e espera a
+confirmação. Sem force push e sem merge.
+**Motivo:** a revisão do PR/MR chegava fora do fluxo, e a correção era feita
+na sessão principal, sem teste que reproduzisse o defeito nem revisor.
+Origem: DEL-054 do pipeline-ai (skill `pr-resolver`), sem o comando
+`pr comments` do binário de lá: `gh` e `glab` já dão o JSON, e o binário
+ficaria com rede (TD-03).
+
 ## Pontos em aberto
 
 1. Distribuição da camada Claude também como plugin do Claude Code.

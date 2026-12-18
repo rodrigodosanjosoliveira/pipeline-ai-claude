@@ -23,5 +23,6 @@ arquivo .claude/agents/tenant-isolation.md módulo=tenant-isolation
 arquivo .claude/agents/test-writer.md
 arquivo .claude/skills/fluxo/SKILL.md
 arquivo .claude/skills/nova-delivery/SKILL.md
+arquivo .claude/skills/resolver-pr/SKILL.md
 arquivo .claude/skills/validar/SKILL.md
 arquivo .githooks/pre-push

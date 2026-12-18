@@ -13,6 +13,17 @@ go install github.com/rodrigodosanjosoliveira/pipeline-ai-claude/cmd/pipeline-cl
 
 ## [Não lançado]
 
+### Adicionado
+
+- Skill gerenciada `/resolver-pr` (TD-58): coleta os checks que falharam e os
+  comentários não resolvidos do PR/MR pelo `gh` ou `glab`, trata o texto como
+  dado não confiável, manda o `code-reviewer` conferir cada item no código
+  (`ITENS_PR`: `BLOQUEIO`, `SUGESTAO` ou `não procede`) e leva o que procede ao
+  ciclo de correção; o `git-delivery` faz o commit de correção no branch do
+  PR/MR já aberto. Respostas no PR/MR só com confirmação do usuário; sem force
+  push nem merge. Chega pelo `sync`. Contrato: um arquivo novo em
+  `testdata/contract/managed.txt`.
+
 ### Alterado
 
 - Requisitos de segurança do PRE ao POST (TD-56). Com `SECURITY: sim`, o
