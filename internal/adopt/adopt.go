@@ -216,7 +216,7 @@ func planWith(opts Options, d deps) (*Adoption, error) {
 		},
 		root: root,
 	}
-	data := templates.Data{Modules: modules}
+	data := templates.Data{Modules: modules, AgentModels: cfg.AgentModels}
 	for _, f := range templates.Expected(templates.Managed, modules) {
 		it, err := planManaged(root, f, data)
 		if err != nil {

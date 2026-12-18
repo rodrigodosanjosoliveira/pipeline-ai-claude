@@ -86,6 +86,10 @@ commit:
 - **`handoff_contract`:** opcional. Com `true`, o `pipeline_handoff_put` recusa
   handoff fora do contrato de `docs-ai/agents/08-HANDOFF-CONTRACT.md` e diz o
   que corrigir (TD-55). Projeto com contrato de handoff próprio deixa desligado.
+- **`agent_models`:** opcional. Mapa de subagente gerenciado para modelo, como
+  `{"git-delivery": "haiku", "code-reviewer": "opus"}`; o `sync` grava o
+  `model:` no front matter (TD-59). Não mexa no `model:` à mão: o arquivo vira
+  editado e sai do `sync`. Subagente próprio do projeto não entra aqui.
 - **`sensors`:** comandos sem shell. Projeto com build tags ou checagens
   próprias usa os alvos do `make` (`["make", "vet"]`, `["make", "test"]`,
   `["make", "vuln"]`) ou um script do projeto como sensor. Os subagentes

@@ -1179,3 +1179,53 @@ func TestWriteGuards(t *testing.T) {
 		}
 	})
 }
+
+// TestAgentModels (TD-59): mudar agent_models atualiza o subagente intacto
+// com model: no front matter, não toca no editado nem nos outros, e tirar a
+// entrada volta ao template sem model:.
+func TestAgentModels(t *testing.T) {
+	const writer = ".claude/agents/test-writer.md"
+	p := newProject(t, "data-model")
+	writeFile(t, p.root, writer, []byte("ajustado\n"), 0o644)
+	p.cfg = &config.Config{
+		EnabledModules: []string{"data-model"},
+		AgentModels:    map[string]string{"code-reviewer": "opus", "data-model": "haiku", "test-writer": "sonnet"},
+	}
+	items := p.plan(t)
+	for rel, want := range map[string]Action{reviewer: Atualizar, dataModel: Atualizar, writer: Editado, prePush: Nada} {
+		if got := actionOf(t, items, rel); got != want {
+			t.Errorf("%s: ação = %q, quer %q", rel, got, want)
+		}
+	}
+	if it, _ := find(items, reviewer); it.Reason != "template ou agent_models mudou" {
+		t.Errorf("motivo = %q, quer citar agent_models", it.Reason)
+	}
+	p.apply(t, items)
+	got, _ := readFile(t, p.root, reviewer)
+	want := strings.Replace(string(render(t, reviewer, []string{"data-model"})), "\n---\n", "\nmodel: opus\n---\n", 1)
+	if string(got) != want {
+		t.Errorf("%s depois do sync:\n%s", reviewer, got)
+	}
+	if lockEntry(readLock(t, p.root), reviewer) != manifest.Hash(got) {
+		t.Error("lock não registrou o conteúdo com model:")
+	}
+	if got, _ := readFile(t, p.root, dataModel); !strings.Contains(string(got), "\nmodel: haiku\n---\n") {
+		t.Errorf("%s sem model: haiku", dataModel)
+	}
+	wantContent([]byte("ajustado\n"), true)(t, p, writer)
+
+	p.lock = readLock(t, p.root)
+	p.cfg = &config.Config{EnabledModules: []string{"data-model"}}
+	items = p.plan(t)
+	if got := actionOf(t, items, reviewer); got != Atualizar {
+		t.Fatalf("sem agent_models: ação = %q, quer atualizar", got)
+	}
+	p.apply(t, items)
+	wantRendered([]string{"data-model"})(t, p, reviewer)
+	wantRendered([]string{"data-model"})(t, p, dataModel)
+
+	p.cfg = &config.Config{AgentModels: map[string]string{"code-reviewer": "opus\ntools: Bash"}}
+	if _, err := Plan(p.root, p.cfg, readLock(t, p.root)); err == nil {
+		t.Error("Plan aceitou modelo com quebra de linha")
+	}
+}

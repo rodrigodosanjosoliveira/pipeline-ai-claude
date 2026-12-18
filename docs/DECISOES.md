@@ -753,6 +753,30 @@ Origem: DEL-054 do pipeline-ai (skill `pr-resolver`), sem o comando
 `pr comments` do binário de lá: `gh` e `glab` já dão o JSON, e o binário
 ficaria com rede (TD-03).
 
+### TD-59 — `agent_models`: modelo por subagente, gravado pelo `sync`
+Campo opcional `agent_models` na config: subagente → modelo. O `sync` (e o
+`adopt`) grava `model: <valor>` como última linha do front matter do
+subagente; sem entrada, o arquivo sai igual ao template e o Claude Code segue
+a ordem dele (parâmetro da chamada, `CLAUDE_CODE_SUBAGENT_MODEL`, modelo da
+sessão). Mudar o campo muda o conteúdo esperado: subagente intacto é
+atualizado, editado fica como está (TD-25). O `init` não grava o campo.
+
+**Falha fechada:** a chave precisa ser subagente que o toolkit gerencia no
+projeto (núcleo ou módulo de `enabled_modules`); subagente próprio põe o
+`model:` no próprio arquivo. O valor é apelido (`sonnet`, `opus`, `haiku`,
+`fable`, `inherit`) ou ID completo, com `[1m]` opcional, até 128 caracteres,
+sem espaço, `#`, aspas ou chaves e terminado em letra ou dígito: vai cru para
+o YAML, e nenhum valor aceito abre outra chave. Fora disso a config é
+inválida, e hook e validador param como em qualquer config inválida. Desligar
+um módulo pede tirar a entrada dele.
+
+**Motivo:** etapas mecânicas (`docs-update`, `git-delivery`) rodavam no
+modelo da sessão; trocar à mão o front matter tornava o arquivo editado e o
+tirava do `sync`. O toolkit não sugere modelo por etapa: a lista de modelos
+muda mais rápido que o binário.
+Origem: D-41 do pipeline-ai (só a matriz por skill), sem a tabela padrão de
+modelos e sem o provedor de avaliação semântica (TD-03).
+
 ## Pontos em aberto
 
 1. Distribuição da camada Claude também como plugin do Claude Code.

@@ -680,6 +680,28 @@ func TestAdoptExistingConfig(t *testing.T) {
 			}
 		})
 	}
+	// TD-59: o adopt renderiza com o agent_models da config, e o sync logo
+	// depois não tem o que mudar.
+	t.Run("agent_models da config vai para o subagente", func(t *testing.T) {
+		body := strings.Replace(cfgBody, `"enabled_modules"`, `"agent_models": {"code-reviewer": "opus", "release-ops": "haiku"},
+  "enabled_modules"`, 1)
+		root := newProject(t, with(map[string]string{config.FileName: body}), "")
+		mustApply(t, mustPlan(t, opts(root)))
+		for rel, model := range map[string]string{".claude/agents/code-reviewer.md": "opus", ".claude/agents/release-ops.md": "haiku"} {
+			got, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(got), "\nmodel: "+model+"\n---\n") {
+				t.Errorf("%s sem model: %s:\n%s", rel, model, got)
+			}
+		}
+		for _, it := range syncPlan(t, root) {
+			if it.Action != syncer.Nada {
+				t.Errorf("sync depois do adopt: %s %s (%s)", it.Path, it.Action, it.Reason)
+			}
+		}
+	})
 	t.Run("provedor diferente do argumento", func(t *testing.T) {
 		root := newProject(t, with(map[string]string{config.FileName: cfgBody}), "")
 		o := opts(root)
