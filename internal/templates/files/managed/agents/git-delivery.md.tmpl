@@ -56,6 +56,11 @@ caminho dele: leia-o com `Read`, ou com `pipeline_handoff_get` (`delivery`: o
    validador. Com `ref`, a primeira linha do Contexto é
    `Referência externa: {ref}`.
 
+**Correção de PR/MR já aberto** (vinda do `/resolver-pr`): o branch
+`task/{TASK_CODE}` já existe e tem PR/MR. Faça o commit de correção nele, sem
+criar branch nem abrir outro PR/MR: pule os passos 5 e 9 e, no passo 8, use
+`git push` simples.
+
 ## O que NÃO fazer
 
 - Não commitar sem o validador aprovado.

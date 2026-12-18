@@ -131,7 +131,7 @@ var coreAgents = []string{
 }
 
 // skills são as skills de fluxo (TD-26).
-var skills = []string{"fluxo", "nova-delivery", "validar"}
+var skills = []string{"fluxo", "nova-delivery", "resolver-pr", "validar"}
 
 // projectFiles são os arquivos do projeto: destino → origem.
 var projectFiles = [][2]string{

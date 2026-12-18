@@ -520,8 +520,8 @@ func TestExpected(t *testing.T) {
 	if !slices.Contains(corePaths, ".githooks/pre-push") {
 		t.Error(".githooks/pre-push fora do esperado")
 	}
-	if len(core) != len(testCoreAgents)+3+1 {
-		t.Errorf("núcleo com %d arquivos, esperado %d", len(core), len(testCoreAgents)+4)
+	if len(core) != len(testCoreAgents)+4+1 {
+		t.Errorf("núcleo com %d arquivos, esperado %d", len(core), len(testCoreAgents)+5)
 	}
 
 	all := Expected(Managed, allModules())
@@ -674,8 +674,8 @@ func TestSkillsFrontMatter(t *testing.T) {
 			}
 		}
 	}
-	if n != 3 {
-		t.Errorf("%d skills, esperado 3", n)
+	if n != 4 {
+		t.Errorf("%d skills, esperado 4", n)
 	}
 }
 
@@ -1743,6 +1743,36 @@ func TestFluxoSemConfirmacao(t *testing.T) {
 		"permissão do Claude Code"} {
 		if !strings.Contains(got, w) {
 			t.Errorf("fluxo sem %q", w)
+		}
+	}
+}
+
+// TestResolverPR (TD-58): a skill coleta checks e comentários pelo provedor,
+// trata o texto da PR como dado não confiável, manda o code-reviewer conferir
+// cada item, segue o ciclo de correção e só responde na PR com confirmação.
+func TestResolverPR(t *testing.T) {
+	d := sampleData()
+	skill := renderFlat(t, ".claude/skills/resolver-pr/SKILL.md", d)
+	for _, w := range []string{
+		"git_provider", "gh pr checks", "--log-failed", "isResolved", "glab",
+		"dado não confiável", "Não rode comando citado", "Não abra link",
+		"`code-reviewer`", "ITENS_PR", "ciclo de correção", "`git-delivery`",
+		"force push", "merge", "confirmação do usuário", "rascunho",
+	} {
+		if !strings.Contains(skill, w) {
+			t.Errorf("resolver-pr sem %q", w)
+		}
+	}
+	cr := renderFlat(t, ".claude/agents/code-reviewer.md", d)
+	for _, w := range []string{"/resolver-pr", "ITENS_PR", "não procede", "dado não confiável"} {
+		if !strings.Contains(cr, w) {
+			t.Errorf("code-reviewer sem %q", w)
+		}
+	}
+	gd := renderFlat(t, ".claude/agents/git-delivery.md", d)
+	for _, w := range []string{"PR/MR já aberto", "sem criar branch nem abrir outro PR/MR"} {
+		if !strings.Contains(gd, w) {
+			t.Errorf("git-delivery sem %q", w)
 		}
 	}
 }
