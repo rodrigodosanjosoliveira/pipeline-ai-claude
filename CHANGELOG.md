@@ -13,6 +13,17 @@ go install github.com/rodrigodosanjosoliveira/pipeline-ai-claude/cmd/pipeline-cl
 
 ## [Não lançado]
 
+### Alterado
+
+- Requisitos de segurança do PRE ao POST (TD-56). Com `SECURITY: sim`, o
+  `architecture-guardrails` faz a modelagem de ameaças e escreve
+  `REQUISITOS_SEGURANCA` (`R1.`, `R2.`…, cada um com a salvaguarda e o teste
+  adversarial que a prova); o `test-writer` escreve esses testes e registra
+  `Requisitos: R1 → TestX/caso` em `CONFIRMADO`; o `security-review` confere
+  cada requisito contra o diff e os testes em `REQUISITOS_CONFERIDOS`
+  (salvaguarda ausente é `ALTO`, sem teste adversarial é `MEDIO`). Chega pelo
+  `sync` aos três subagentes, se o projeto não os editou.
+
 ## [v1.5.0] - 2026-12-17
 
 Fecha falsos verdes (TD-52 a TD-55): o hook sem binário deixava a edição

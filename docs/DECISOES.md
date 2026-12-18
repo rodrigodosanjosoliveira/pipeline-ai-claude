@@ -675,6 +675,29 @@ aceita, e a varredura dos 83 ficou sem falso positivo. Origem: D-28 do
 pipeline-ai.
 **Compatibilidade:** campo novo opcional; sem ele, nada muda (TD-37).
 
+### TD-56 — Requisitos de segurança do PRE ao POST
+Com `SECURITY: sim` no handoff do triage, ou abordagem que toque
+`security_surface_paths` (o subagente então marca o sinal), o
+`architecture-guardrails` faz a modelagem de ameaças e grava
+`REQUISITOS_SEGURANCA` antes de `CONFIRMADO`: lista numerada, cada item com a
+salvaguarda concreta e o teste adversarial que a prova. O `test-writer` escreve
+um teste por requisito, cita o `Rn` no caso e registra o mapa
+`Requisitos: R1 → TestX/caso` em `CONFIRMADO`; requisito sem teste possível vai
+para `RISCOS` com o motivo. O `security-review` lê os requisitos pelo
+`pipeline_handoff_get`, confere cada um no diff e nos testes e grava
+`REQUISITOS_CONFERIDOS`: salvaguarda ausente ou contornável é `ALTO` (bloqueia),
+presente sem teste adversarial é `MEDIO`; requisitos ausentes no PRE com
+`SECURITY: sim` é `MEDIO`, e a revisão segue pelo diff. Só texto dos
+subagentes: nenhuma checagem nova no binário, e `REQUISITOS_SEGURANCA` é campo
+a mais para o `handoff_contract` (TD-55), não obrigatório.
+**Motivo:** o `security-review` revisava o diff sem saber o que a mudança
+precisava proteger, e o `test-writer` não escrevia teste adversarial a não ser
+por iniciativa própria: o achado de segurança aparecia no POST, depois da
+implementação, e voltava ao `dev-implementation`. Origem: D-13 revisado do
+pipeline-ai.
+**Limite conhecido:** a qualidade da modelagem é do subagente; o validador não
+confere que os requisitos cubram a superfície.
+
 ## Pontos em aberto
 
 1. Distribuição da camada Claude também como plugin do Claude Code.
