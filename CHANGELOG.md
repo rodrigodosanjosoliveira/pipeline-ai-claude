@@ -13,6 +13,12 @@ go install github.com/rodrigodosanjosoliveira/pipeline-ai-claude/cmd/pipeline-cl
 
 ## [Não lançado]
 
+### Corrigido
+
+- `pipeline_handoff_put` com `handoff_contract`: a recusa repetia o prefixo
+  ("handoff não gravado: handoff: handoff fora do contrato …"). Agora sai
+  "handoff não gravado: handoff fora do contrato …" (TD-55).
+
 ## [v1.6.0] - 2026-12-21
 
 Fluxo (TD-56 a TD-59): requisitos de segurança acompanhados do PRE ao POST,

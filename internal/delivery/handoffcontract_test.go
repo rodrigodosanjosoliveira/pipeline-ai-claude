@@ -128,6 +128,11 @@ func TestPutHandoffContrato(t *testing.T) {
 				if err == nil || !strings.Contains(err.Error(), "fora do contrato") {
 					t.Fatalf("erro = %v, quer \"fora do contrato\"", err)
 				}
+				// A mensagem começa uma vez só por "handoff" (o MCP ainda põe
+				// "handoff não gravado: " na frente).
+				if !strings.HasPrefix(err.Error(), "handoff fora do contrato") {
+					t.Errorf("erro = %q, quer começar por \"handoff fora do contrato\", sem prefixo repetido", err)
+				}
 				if after := snapshot(t, cfg.Root()); fmt.Sprint(after) != fmt.Sprint(before) {
 					t.Errorf("recusa gravou algo no projeto")
 				}
