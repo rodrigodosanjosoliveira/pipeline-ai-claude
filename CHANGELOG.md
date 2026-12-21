@@ -13,6 +13,31 @@ go install github.com/rodrigodosanjosoliveira/pipeline-ai-claude/cmd/pipeline-cl
 
 ## [Não lançado]
 
+## [v1.6.0] - 2026-12-21
+
+Fluxo (TD-56 a TD-59): requisitos de segurança acompanhados do PRE ao POST,
+escada de decisão contra excesso de engenharia, reversibilidade de migração,
+`/fluxo` sem confirmação entre etapas `ok`, skill `/resolver-pr` para a revisão
+do PR/MR e modelo por subagente pela config. Só acréscimo ao contrato da v1
+(TD-37). Plano em
+[`docs/prompts/v1-5-falsos-verdes.md`](docs/prompts/v1-5-falsos-verdes.md).
+
+Projeto existente, para atualizar: fixe `PIPELINE_CLAUDE_VERSION := v1.6.0` no
+`Makefile`, rode `make tools` e `bin/pipeline-claude sync`. Os subagentes e as
+skills chegam pelo `sync`; subagente que o projeto editou fica como está e
+precisa receber as mudanças à mão. Opcional, nos arquivos que são do projeto:
+
+1. No `CLAUDE.md`, cite a skill `/resolver-pr` para revisão ou check
+   reprovado no PR/MR aberto, como no template do `init`.
+2. Para escolher o modelo de um subagente, acrescente `agent_models` à config
+   e rode `sync` de novo. Não edite o `model:` à mão: o arquivo vira editado e
+   sai do `sync`. Ao desligar um módulo, tire também a entrada dele em
+   `agent_models`, senão a config fica inválida.
+
+**Muda o comportamento:** o `/fluxo` segue de uma etapa `ok` para a próxima
+sem pedir confirmação; o `migration-reviewer` bloqueia mudança de esquema com
+perda ou irreversível sem plano, mesmo com `.down.sql`.
+
 ### Adicionado
 
 - Skill gerenciada `/resolver-pr` (TD-58): coleta os checks que falharam e os
@@ -630,7 +655,8 @@ Primeira versão instalável (Fases 0 a 3).
 - Revisores gerados só leitura: diff e sensores chegam pelo MCP (TD-29).
 - `enabled_modules` recusa módulo repetido (TD-28).
 
-[Não lançado]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.5.0...HEAD
+[Não lançado]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.6.0...HEAD
+[v1.6.0]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.5.0...v1.6.0
 [v1.5.0]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.4.0...v1.5.0
 [v1.4.0]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.3.0...v1.4.0
 [v1.3.0]: https://github.com/rodrigodosanjosoliveira/pipeline-ai-claude/compare/v1.2.1...v1.3.0
