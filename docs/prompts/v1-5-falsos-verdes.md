@@ -52,5 +52,6 @@ projeto de demonstração; tag e GitHub Release só com autorização do usuári
 - **Evidência de teste no report:** a checagem de lá procura palavras como
   `PASS`, fácil de forjar; o CI gerado já roda os sensores de novo.
 - **Sem demanda ainda:** registro de atalhos (`// shortcut:`), worktree por
-  delivery, tipos `cli` e `desktop`. O plugin também espera: o `agent_type` dos
-  subagentes dele é `plugin:nome`, que não casa com `editor_agents`.
+  delivery, tipos `cli` e `desktop`. O plugin foi descartado por ora no TD-60:
+  entre outros motivos, o `agent_type` dos subagentes dele é `plugin:nome`, que
+  não casa com `editor_agents`.
