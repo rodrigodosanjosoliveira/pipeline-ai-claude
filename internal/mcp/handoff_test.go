@@ -134,6 +134,9 @@ func TestHandoffPutForaDoContrato(t *testing.T) {
 		t.Fatalf("%v\n%v", err, got[0])
 	}
 	text := got[0]["result"].(map[string]any)["content"].([]any)[0].(map[string]any)["text"].(string)
+	if !strings.HasPrefix(text, "handoff não gravado: handoff fora do contrato (") {
+		t.Errorf("mensagem com prefixo repetido ou fora do formato:\n%s", text)
+	}
 	for _, w := range []string{`STATUS "concluido" inválido`, "falta DELIVERY_ID"} {
 		if !strings.Contains(text, w) {
 			t.Errorf("mensagem sem %q:\n%s", w, text)

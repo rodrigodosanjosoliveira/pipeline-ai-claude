@@ -73,7 +73,7 @@ func PutHandoff(cfg *config.Config, id, agent, content string) (string, error) {
 	}
 	if cfg.HandoffContract {
 		if err := checkHandoffContract(id, agent, content); err != nil {
-			return "", fmt.Errorf("handoff: %w", err)
+			return "", err // já começa por "handoff fora do contrato"
 		}
 	}
 
