@@ -161,10 +161,10 @@ O exemplo usa um repositório fictício: `servico/` (Go), `web/` (Node) e
 Na raiz, com `bin/` no `.gitignore`:
 
 ```sh
-GOBIN=$(pwd)/bin go install github.com/rodrigodosanjosoliveira/pipeline-ai-claude/cmd/pipeline-claude@v1.5.0
+GOBIN=$(pwd)/bin go install github.com/rodrigodosanjosoliveira/pipeline-ai-claude/cmd/pipeline-claude@v1.6.0
 ```
 
-Se houver `Makefile` na raiz, declare `PIPELINE_CLAUDE_VERSION := v1.5.0` e um
+Se houver `Makefile` na raiz, declare `PIPELINE_CLAUDE_VERSION := v1.6.0` e um
 alvo `tools` com esse comando: o `doctor` confere o binário contra a versão, e o
 CI instala a mesma.
 
