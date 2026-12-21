@@ -391,8 +391,8 @@ Só `go install` com a versão fixada no `Makefile` (TD-06); nenhum binário
 anexado. Release = tag anotada na `main` + GitHub Release com as notas do
 `CHANGELOG.md` (formato "Keep a Changelog", seções por versão desde a
 `v0.1.0`). Antes da `v1.0.0`, uma `v1.0.0-rc.N` usada pelo projeto de
-demonstração. O plugin do Claude Code (ponto em aberto 1) fica para depois da
-v1.0.
+demonstração. O plugin do Claude Code ficou para depois da v1.0 e foi
+descartado por ora no TD-60.
 **Motivo:** os projetos-alvo são Go (TD-07), então o Go já está no ambiente;
 binário extra seria artefato a assinar e manter sem ganho.
 
@@ -777,9 +777,42 @@ muda mais rápido que o binário.
 Origem: D-41 do pipeline-ai (só a matriz por skill), sem a tabela padrão de
 modelos e sem o provedor de avaliação semântica (TD-03).
 
+### TD-60 — Sem distribuição como plugin do Claude Code, por ora
+A camada do Claude Code (subagentes, skills, hooks e MCP) continua gerada no
+projeto pelo `init`/`adopt` e mantida pelo `sync`. Não há plugin nem
+marketplace. Fecha o ponto em aberto 1.
+
+**Motivo:** levantado na documentação de plugins do Claude Code em
+2026-12-21.
+- **Um plugin é igual para todo projeto.** O conteúdo gerenciado depende do
+  projeto: `enabled_modules` decide quais subagentes existem e muda o
+  `/fluxo`, e o `agent_models` grava o `model:` de cada subagente (TD-59). Um
+  plugin traria todos os módulos e nenhum modelo por projeto.
+- **O plugin substituiria o `sync`.** O lock e o plano do TD-25 detectam o que
+  o projeto editou e não o sobrescrevem; com plugin, ajustar um subagente é
+  copiá-lo para fora e perder as atualizações dele.
+- **O binário não vai junto.** Plugin vindo de git não traz binário por
+  sistema operacional, e o TD-38 descarta publicar binários. O hook do plugin
+  ainda chamaria o `bin/pipeline-claude` do projeto, com o `make tools` de
+  sempre. Além disso, plugin com `bin/` não é instalado pelo claude.ai.
+- **Os nomes mudam.** Subagente de plugin se chama `<plugin>:<nome>`, que não
+  casa com `editor_agents` nem `report_writers`. A documentação não garante
+  esse formato no `agent_type` do payload do hook; mudar o casamento exigiria
+  fixture capturada de sessão real e sanitizada e mexeria no núcleo do bloqueio.
+- **Ativar na equipe é mais trabalhoso.** Ligar o plugin no
+  `.claude/settings.json` do projeto não basta: cada pessoa ainda instala o
+  plugin na própria máquina, e o projeto não fixa a versão como o `Makefile`
+  fixa a do binário (TD-06).
+
+**Rever quando:** o Claude Code aceitar configuração de plugin por projeto (o
+equivalente a `enabled_modules` e `agent_models`), ou houver uso concreto da
+camada sem `init`/`adopt` (skills em projeto que não é Go, por exemplo). Nesse
+caso, o caminho é um comando que gera o plugin a partir do catálogo de
+templates, com o casamento `<plugin>:<nome>` conferido por fixture antes de
+qualquer mudança no hook.
+
 ## Pontos em aberto
 
-1. Distribuição da camada Claude também como plugin do Claude Code.
-
-Os pontos 2 a 6 (revisor, ordem do fluxo, esquema de report padrão,
-`tenant-isolation` e pre-push) foram resolvidos no TD-26.
+Nenhum. Os pontos 2 a 6 (revisor, ordem do fluxo, esquema de report padrão,
+`tenant-isolation` e pre-push) foram resolvidos no TD-26; o ponto 1 (plugin
+do Claude Code), no TD-60.
